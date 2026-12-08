@@ -86,25 +86,9 @@ class PlaybackController(
         const val ACTION_CUSTOM_PREV_CHAPTER = "com.ferlagod.mispodcast.PREV_CHAPTER"
         const val ACTION_CUSTOM_TOGGLE_FAVORITE = "com.ferlagod.mispodcast.TOGGLE_FAVORITE"
 
-        private fun createCommand(action: String): SessionCommand {
-            return try {
-                val bundle = Bundle.EMPTY ?: Bundle()
-                SessionCommand(action, bundle)
-            } catch (_: Throwable) {
-                try {
-                    val unsafeField = sun.misc.Unsafe::class.java.getDeclaredField("theUnsafe").apply { isAccessible = true }
-                    val unsafe = unsafeField.get(null) as sun.misc.Unsafe
-                    val instance = unsafe.allocateInstance(SessionCommand::class.java) as SessionCommand
-                    val actionField = SessionCommand::class.java.getDeclaredField("customAction").apply { isAccessible = true }
-                    actionField.set(instance, action)
-                    val codeField = SessionCommand::class.java.getDeclaredField("commandCode").apply { isAccessible = true }
-                    codeField.setInt(instance, SessionCommand.COMMAND_CODE_CUSTOM)
-                    instance
-                } catch (_: Throwable) {
-                    SessionCommand(action, Bundle.EMPTY)
-                }
-            }
-        }
+        // Bundle.EMPTY es null en los tests unitarios (android.jar con valores por defecto)
+        private fun createCommand(action: String): SessionCommand =
+            SessionCommand(action, Bundle.EMPTY ?: Bundle())
 
         val COMMAND_REPLAY_10 by lazy { createCommand(ACTION_CUSTOM_REPLAY_10) }
         val COMMAND_TOGGLE_FAVORITE by lazy { createCommand(ACTION_CUSTOM_TOGGLE_FAVORITE) }
