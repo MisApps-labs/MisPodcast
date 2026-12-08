@@ -141,8 +141,10 @@ import kotlin.math.roundToInt
 @Composable
 fun MiniPlayer(
     playerViewModel: PlayerViewModel,
+    podcastViewModel: com.ferlagod.mispodcast.ui.viewmodel.PodcastViewModel,
     modifier: Modifier = Modifier,
-    onNavigateToQueue: () -> Unit = {}
+    onNavigateToQueue: () -> Unit = {},
+    onNavigateToPodcast: (podcastId: String) -> Unit = {}
 ) {
     val currentEpisode by playerViewModel.currentEpisode.collectAsState()
     var lastEpisode by remember { mutableStateOf(currentEpisode) }
@@ -401,8 +403,10 @@ fun MiniPlayer(
     if (isExpanded) {
         FullPlayerSheet(
             playerViewModel = playerViewModel,
+            podcastViewModel = podcastViewModel,
             onDismiss = { playerViewModel.setExpanded(false) },
-            onNavigateToQueue = onNavigateToQueue
+            onNavigateToQueue = onNavigateToQueue,
+            onNavigateToPodcast = onNavigateToPodcast
         )
     }
 }

@@ -797,4 +797,7 @@
         <item quantity="many">Dalla tua coda · altri %d</item>
         <item quantity="other">Dalla tua coda · altri %d</item>
     </plurals>
+    <string name="player_finish_and_next">Termina e passa al successivo</string>
+    <string name="sleep_quick_15">Spegni tra 15 minuti</string>
+    <string name="sleep_quick_add_15">Altri 15 minuti</string>
 </resources>

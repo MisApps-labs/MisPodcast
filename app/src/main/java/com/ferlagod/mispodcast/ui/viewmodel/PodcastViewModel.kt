@@ -674,6 +674,10 @@ class PodcastViewModel @JvmOverloads constructor(
         }
     }
 
+    /** Estado en vivo de un episodio (favorito, escuchado…) para pantallas que no lo listan. */
+    fun observeEpisode(episodeId: String): kotlinx.coroutines.flow.Flow<EpisodeEntity?> =
+        repository.getEpisodeFlow(episodeId)
+
     fun shareEpisode(context: android.content.Context, episode: EpisodeEntity, podcastTitle: String) {
         viewModelScope.launch {
             val podcast = repository.getPodcastByIdSync(episode.podcastId)

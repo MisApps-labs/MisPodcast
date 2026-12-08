@@ -609,6 +609,8 @@ class PodcastRepository(
         }
     }
 
+    fun getEpisodeFlow(episodeId: String): Flow<EpisodeEntity?> = podcastDao.getEpisodeFlow(episodeId)
+
     suspend fun getEpisodeById(episodeId: String): EpisodeEntity? = withContext(Dispatchers.IO) {
         podcastDao.getEpisodeById(episodeId)
     }

@@ -387,8 +387,14 @@ fun MainScaffold(
                     )
                     MiniPlayer(
                         playerViewModel = playerViewModel,
+                        podcastViewModel = podcastViewModel,
                         onNavigateToQueue = {
                             navController.navigate(Screen.Queue.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToPodcast = { podcastId ->
+                            navController.navigate(Screen.PodcastDetail.createRoute(podcastId, "")) {
                                 launchSingleTop = true
                             }
                         }

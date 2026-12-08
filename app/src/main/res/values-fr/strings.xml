@@ -797,4 +797,7 @@
         <item quantity="many">De votre file · %d autres</item>
         <item quantity="other">De votre file · %d autres</item>
     </plurals>
+    <string name="player_finish_and_next">Terminer et passer au suivant</string>
+    <string name="sleep_quick_15">Arrêt dans 15 minutes</string>
+    <string name="sleep_quick_add_15">15 minutes de plus</string>
 </resources>

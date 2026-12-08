@@ -672,6 +672,22 @@ class PlayerViewModel @JvmOverloads constructor(
     /**
      * Salta al siguiente episodio disponible en la cola de reproducción.
      */
+    /**
+     * «Terminar y pasar al siguiente»: lleva el episodio a su final y deja que el servicio haga lo
+     * mismo que cuando acaba solo (marcarlo escuchado, sacarlo de la cola, borrar la descarga si
+     * así está configurado y seguir con la cola). Sin duración conocida, pasa al siguiente.
+     */
+    fun finishAndPlayNext() {
+        val controller = mediaController ?: return
+        val duration = controller.duration
+        if (duration <= 0L) {
+            skipToNextEpisode()
+            return
+        }
+        controller.seekTo(duration)
+        controller.play()
+    }
+
     fun skipToNextEpisode() {
         viewModelScope.launch {
             val queue = repository.getQueueList()

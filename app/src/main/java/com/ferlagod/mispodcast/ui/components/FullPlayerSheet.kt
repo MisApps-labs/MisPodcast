@@ -18,6 +18,12 @@
 
 package com.ferlagod.mispodcast.ui.components
 
+import com.ferlagod.mispodcast.ui.theme.AccentRed
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.graphics.RectangleShape
@@ -155,8 +161,10 @@ import kotlin.math.roundToInt
 @Composable
 fun FullPlayerSheet(
     playerViewModel: PlayerViewModel,
+    podcastViewModel: com.ferlagod.mispodcast.ui.viewmodel.PodcastViewModel,
     onDismiss: () -> Unit,
-    onNavigateToQueue: () -> Unit = {}
+    onNavigateToQueue: () -> Unit = {},
+    onNavigateToPodcast: (podcastId: String) -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
@@ -189,6 +197,16 @@ fun FullPlayerSheet(
     var showAudioEffectsSheet by remember { mutableStateOf(false) }
     var showBookmarksSheet by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    var showSleepQuickMenu by remember { mutableStateOf(false) }
+    // Última velocidad distinta de 1.0x, para alternar con una pulsación larga
+    var lastCustomSpeed by rememberSaveable { mutableFloatStateOf(1.5f) }
+    if (playbackSpeed != 1.0f) lastCustomSpeed = playbackSpeed
+
+    // Favorito y descarga del episodio en curso, en vivo desde la base de datos
+    val liveEpisode by remember(currentEpisode?.id) {
+        currentEpisode?.id?.let { podcastViewModel.observeEpisode(it) } ?: kotlinx.coroutines.flow.flowOf(null)
+    }.collectAsState(initial = null)
+    val downloadStates by podcastViewModel.downloadStates.collectAsState()
 
     val artworkUrl = currentEpisode?.imageUrl?.ifBlank { podcastArtworkUrl } ?: podcastArtworkUrl
     val dominantArtworkColor = rememberArtworkDominantColor(artworkUrl = artworkUrl.ifBlank { null })
@@ -391,6 +409,15 @@ fun FullPlayerSheet(
                                         },
                                         modifier = Modifier.testTag("player_transcript")
                                     )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.player_finish_and_next)) },
+                                        leadingIcon = { Icon(Icons.Filled.DoneAll, contentDescription = null) },
+                                        onClick = {
+                                            showMoreMenu = false
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            playerViewModel.finishAndPlayNext()
+                                        }
+                                    )
                                     HorizontalDivider()
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.player_share_episode)) },
@@ -495,32 +522,74 @@ fun FullPlayerSheet(
 
                         Spacer(modifier = Modifier.height(if (isCompact) 12.dp else 18.dp))
 
-                        // TÍTULO DEL EPISODIO Y PODCAST
-                        Text(
-                            text = currentEpisode?.title ?: stringResource(R.string.episode_fallback),
-                            style = (if (isCompact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
-                                .copy(fontWeight = FontWeight.Bold),
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            color = playerContentColor,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = podcastTitle,
-                            style = if (isCompact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
-                            color = accentColor,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp)
-                        )
+                        // TÍTULO DEL EPISODIO Y PODCAST, con favorito y descarga a mano
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val isFavorite = liveEpisode?.isFavorite ?: currentEpisode?.isFavorite ?: false
+                            IconButton(
+                                onClick = {
+                                    val ep = currentEpisode ?: return@IconButton
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    podcastViewModel.toggleFavorite(ep.id, isFavorite)
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                    contentDescription = stringResource(
+                                        if (isFavorite) R.string.action_remove_favorite else R.string.action_add_favorite
+                                    ),
+                                    tint = if (isFavorite) AccentRed else playerContentColor.copy(alpha = 0.75f)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = currentEpisode?.title ?: stringResource(R.string.episode_fallback),
+                                    style = (if (isCompact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
+                                        .copy(fontWeight = FontWeight.Bold),
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = playerContentColor,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                // Pulsar el nombre del podcast lleva a su ficha
+                                val podcastId = currentEpisode?.podcastId.orEmpty()
+                                Text(
+                                    text = podcastTitle,
+                                    style = if (isCompact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                                    color = accentColor,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable(enabled = podcastId.isNotBlank()) {
+                                            onDismiss()
+                                            onNavigateToPodcast(podcastId)
+                                        }
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            val ep = currentEpisode
+                            if (ep != null) {
+                                EpisodeDownloadButton(
+                                    downloadState = downloadStates[ep.id] ?: podcastViewModel.getEpisodeDownloadState(ep),
+                                    episodeId = ep.id,
+                                    onDownloadClick = { podcastViewModel.downloadEpisode(ep) },
+                                    modifier = Modifier.size(48.dp)
+                                )
+                            } else {
+                                Spacer(Modifier.size(48.dp))
+                            }
+                        }
 
                         // CHIP DE CAPÍTULO INTERACTIVO CON SALTOS (si tiene capítulos)
                         if (chapters.isNotEmpty()) {
@@ -735,20 +804,62 @@ fun FullPlayerSheet(
                                     labelColor = if (speedActive) accentColor else idleLabelColor,
                                     labelBold = true,
                                     onClick = { showPlaybackSpeedSheet = true },
+                                    // Pulsación larga: alterna entre 1.0x y la última velocidad usada
+                                    onLongClick = {
+                                        playerViewModel.setPlaybackSpeed(if (speedActive) 1.0f else lastCustomSpeed)
+                                    },
                                     modifier = Modifier.weight(1f)
                                 )
 
-                                // 2. Temporizador de apagado
-                                PlayerToolButton(
-                                    icon = Icons.Filled.Bedtime,
-                                    contentDescription = stringResource(R.string.player_sleep_timer_description),
-                                    label = if (sleepTimerState.isActive) (if (sleepTimerState.mode is com.ferlagod.mispodcast.playback.SleepTimerMode.EndOfEpisode) stringResource(R.string.sleep_end_of_episode) else sleepTimerState.formattedRemaining) else stringResource(R.string.player_sleep_label),
-                                    iconTint = if (sleepTimerState.isActive) accentColor else idleIconTint,
-                                    labelColor = if (sleepTimerState.isActive) accentColor else idleLabelColor,
-                                    labelBold = sleepTimerState.isActive,
-                                    onClick = { showSleepTimerSheet = true },
-                                    modifier = Modifier.weight(1f)
-                                )
+                                // 2. Temporizador de apagado (pulsación larga: atajos sin abrir la hoja)
+                                Box(modifier = Modifier.weight(1f)) {
+                                    PlayerToolButton(
+                                        icon = Icons.Filled.Bedtime,
+                                        contentDescription = stringResource(R.string.player_sleep_timer_description),
+                                        label = if (sleepTimerState.isActive) (if (sleepTimerState.mode is com.ferlagod.mispodcast.playback.SleepTimerMode.EndOfEpisode) stringResource(R.string.sleep_end_of_episode) else sleepTimerState.formattedRemaining) else stringResource(R.string.player_sleep_label),
+                                        iconTint = if (sleepTimerState.isActive) accentColor else idleIconTint,
+                                        labelColor = if (sleepTimerState.isActive) accentColor else idleLabelColor,
+                                        labelBold = sleepTimerState.isActive,
+                                        onClick = { showSleepTimerSheet = true },
+                                        onLongClick = { showSleepQuickMenu = true },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    DropdownMenu(
+                                        expanded = showSleepQuickMenu,
+                                        onDismissRequest = { showSleepQuickMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    stringResource(
+                                                        if (sleepTimerState.isActive) R.string.sleep_quick_add_15 else R.string.sleep_quick_15
+                                                    )
+                                                )
+                                            },
+                                            onClick = {
+                                                showSleepQuickMenu = false
+                                                if (sleepTimerState.isActive) playerViewModel.extendSleepTimer(15)
+                                                else playerViewModel.startSleepTimerMinutes(15)
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.sleep_end_of_episode)) },
+                                            onClick = {
+                                                showSleepQuickMenu = false
+                                                playerViewModel.startSleepTimerEndOfEpisode()
+                                            }
+                                        )
+                                        if (sleepTimerState.isActive) {
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(R.string.sleep_timer_off)) },
+                                                onClick = {
+                                                    showSleepQuickMenu = false
+                                                    playerViewModel.cancelSleepTimer()
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
 
                                 // 3. Marcadores / Clips
                                 PlayerToolButton(
@@ -884,16 +995,27 @@ internal fun PlayerToolButton(
     labelBold: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     /** Contador mostrado como insignia sobre el icono (0 = sin insignia); la etiqueta queda siempre legible. */
     badgeCount: Int = 0,
     badgeColor: Color = iconTint
 ) {
+    val haptic = LocalHapticFeedback.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled, onClick = onClick)
+            .combinedClickable(
+                enabled = enabled,
+                onClick = onClick,
+                onLongClick = onLongClick?.let { action ->
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        action()
+                    }
+                }
+            )
             .padding(vertical = 6.dp, horizontal = 2.dp)
     ) {
         androidx.compose.material3.BadgedBox(

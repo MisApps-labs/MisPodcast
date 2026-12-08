@@ -799,4 +799,7 @@
         <item quantity="many">De tu cola · %d más</item>
         <item quantity="other">De tu cola · %d más</item>
     </plurals>
+    <string name="player_finish_and_next">Terminar y pasar al siguiente</string>
+    <string name="sleep_quick_15">Dormir en 15 minutos</string>
+    <string name="sleep_quick_add_15">15 minutos más</string>
 </resources>

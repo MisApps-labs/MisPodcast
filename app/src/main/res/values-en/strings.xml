@@ -789,4 +789,7 @@
         <item quantity="one">From your queue · %d more</item>
         <item quantity="other">From your queue · %d more</item>
     </plurals>
+    <string name="player_finish_and_next">Finish and play next</string>
+    <string name="sleep_quick_15">Sleep in 15 minutes</string>
+    <string name="sleep_quick_add_15">15 more minutes</string>
 </resources>

@@ -797,4 +797,7 @@
         <item quantity="many">Da sua fila · mais %d</item>
         <item quantity="other">Da sua fila · mais %d</item>
     </plurals>
+    <string name="player_finish_and_next">Terminar e passar ao próximo</string>
+    <string name="sleep_quick_15">Desligar em 15 minutos</string>
+    <string name="sleep_quick_add_15">Mais 15 minutos</string>
 </resources>
