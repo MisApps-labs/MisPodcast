@@ -272,21 +272,10 @@ fun MiniPlayer(
                     )
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Barra de progreso delgada arriba del todo
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
-                        color = dominantArtworkColor,
-                        trackColor = dominantArtworkColor.copy(alpha = 0.16f)
-                    )
-
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Portada
@@ -328,6 +317,28 @@ fun MiniPlayer(
                             )
                         }
 
+                        // Retroceder: el gesto más habitual al escuchar («¿qué ha dicho?»)
+                        val backSec = userSettings.skipBackwardSeconds
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                playerViewModel.seekBack()
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = when (backSec) {
+                                    5 -> Icons.Filled.Replay5
+                                    10 -> Icons.Filled.Replay10
+                                    30 -> Icons.Filled.Replay30
+                                    else -> Icons.Filled.FastRewind
+                                },
+                                contentDescription = stringResource(R.string.player_skip_backward_format, backSec),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
                         // Botón Play / Pause
                         IconButton(
                             onClick = {
@@ -335,7 +346,7 @@ fun MiniPlayer(
                                 playerViewModel.togglePlayPause()
                             },
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(44.dp)
                                 .background(dominantArtworkColor, CircleShape)
                         ) {
                             Icon(
@@ -346,8 +357,6 @@ fun MiniPlayer(
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(4.dp))
-
                         // Botón Avanzar configurado
                         val forwardSec = userSettings.skipForwardSeconds
                         IconButton(
@@ -355,7 +364,7 @@ fun MiniPlayer(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 playerViewModel.seekForward()
                             },
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = when (forwardSec) {
@@ -370,6 +379,20 @@ fun MiniPlayer(
                             )
                         }
                     }
+
+                    // Progreso en el borde inferior: dentro de los márgenes para que las esquinas
+                    // redondeadas no lo recorten
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 18.dp, end = 18.dp, bottom = 6.dp)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(2.dp)),
+                        color = dominantArtworkColor,
+                        trackColor = dominantArtworkColor.copy(alpha = 0.18f),
+                        drawStopIndicator = {}
+                    )
                 }
             }
         }
