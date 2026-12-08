@@ -65,6 +65,8 @@ class AutoBrowseTree(
         const val MEDIA_ID_NEW_RELEASES = "auto_new_releases"
         const val MEDIA_ID_DOWNLOADS = "auto_downloads"
         const val MEDIA_ID_HISTORY = "auto_history"
+        const val MEDIA_ID_CONTINUE = "auto_continue"
+        private const val CONTINUE_LIMIT = 20
         const val PREFIX_PODCAST = "podcast_"
         const val PREFIX_SEARCH_PODCAST = "search_pod_"
     }
@@ -196,6 +198,10 @@ class AutoBrowseTree(
 
         when {
             parentId == MEDIA_ID_QUEUE -> {
+                // Android Auto solo muestra 4 pestañas: «Continuar escuchando» va al principio de la cola
+                if (database.podcastDao().getInProgressEpisodesOutsideQueue(1).isNotEmpty()) {
+                    items.add(createBrowsableFolder(MEDIA_ID_CONTINUE, getString(R.string.auto_continue)))
+                }
                 val queueList = database.podcastDao().getQueueList()
                 for (qItem in queueList) {
                     items.add(
@@ -302,6 +308,22 @@ class AutoBrowseTree(
                 }
             }
 
+            parentId == MEDIA_ID_CONTINUE -> {
+                val podcastCache = mutableMapOf<String, com.ferlagod.mispodcast.data.local.entities.PodcastEntity?>()
+                for (episode in database.podcastDao().getInProgressEpisodesOutsideQueue(CONTINUE_LIMIT)) {
+                    val podcast = podcastCache.getOrPut(episode.podcastId) {
+                        database.podcastDao().getPodcastById(episode.podcastId)
+                    }
+                    items.add(
+                        buildPlayableMediaItem(
+                            episode = episode,
+                            podcastTitle = podcast?.title.orEmpty(),
+                            podcastArtworkUrl = podcast?.artworkUrl.orEmpty()
+                        )
+                    )
+                }
+            }
+
             parentId == MEDIA_ID_HISTORY -> {
                 val historyList = database.podcastDao().getListeningHistoryList(30).distinctBy { it.episode.id }
                 for (hist in historyList) {
@@ -330,6 +352,7 @@ class AutoBrowseTree(
             mediaId == MEDIA_ID_NEW_RELEASES -> createBrowsableFolder(MEDIA_ID_NEW_RELEASES, getString(R.string.auto_new_episodes))
             mediaId == MEDIA_ID_DOWNLOADS -> createBrowsableFolder(MEDIA_ID_DOWNLOADS, getString(R.string.auto_downloads))
             mediaId == MEDIA_ID_HISTORY -> createBrowsableFolder(MEDIA_ID_HISTORY, getString(R.string.auto_history))
+            mediaId == MEDIA_ID_CONTINUE -> createBrowsableFolder(MEDIA_ID_CONTINUE, getString(R.string.auto_continue))
             mediaId.startsWith(PREFIX_PODCAST) -> {
                 val podId = mediaId.removePrefix(PREFIX_PODCAST)
                 val pod = database.podcastDao().getPodcastById(podId)

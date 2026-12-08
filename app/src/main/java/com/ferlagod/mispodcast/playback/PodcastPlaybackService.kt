@@ -658,6 +658,8 @@ class PodcastPlaybackService : MediaLibraryService() {
                 .distinctUntilChanged()
                 .collect { queue ->
                     mediaLibrarySession.notifyChildrenChanged(MEDIA_ID_QUEUE, 0, null)
+                    // «Continuar escuchando» excluye lo que está en la cola
+                    mediaLibrarySession.notifyChildrenChanged(AutoBrowseTree.MEDIA_ID_CONTINUE, 0, null)
                     syncUpcomingPlaylist(queue)
                 }
         }

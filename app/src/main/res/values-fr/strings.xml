@@ -784,4 +784,5 @@
     <string name="ps_skip_silence_title">Couper les silences</string>
     <string name="ps_skip_silence_desc">Remplace le réglage global pour ce podcast uniquement</string>
     <string name="ps_enabled">Activé</string>
+    <string name="auto_continue">Reprendre l\'écoute</string>
 </resources>

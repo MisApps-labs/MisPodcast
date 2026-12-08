@@ -777,4 +777,5 @@
     <string name="ps_skip_silence_title">Stille kürzen</string>
     <string name="ps_skip_silence_desc">Überschreibt die globale Einstellung nur für diesen Podcast</string>
     <string name="ps_enabled">An</string>
+    <string name="auto_continue">Weiterhören</string>
 </resources>

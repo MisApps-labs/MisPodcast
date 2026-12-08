@@ -784,4 +784,5 @@
     <string name="ps_skip_silence_title">Taglia i silenzi</string>
     <string name="ps_skip_silence_desc">Sostituisce l\'impostazione globale solo per questo podcast</string>
     <string name="ps_enabled">Attivato</string>
+    <string name="auto_continue">Continua ad ascoltare</string>
 </resources>

@@ -409,6 +409,20 @@ interface PodcastDao {
         now: Long = System.currentTimeMillis()
     ): Int
 
+    /**
+     * Episodios empezados y sin terminar que no están en la cola, del último escuchado al más antiguo
+     * («Continuar escuchando» en Android Auto).
+     */
+    @Query("""
+        SELECT * FROM episodes
+        WHERE isPlayed = 0 AND currentPositionMs > 0
+          AND (duration <= 0 OR currentPositionMs < duration - 5000)
+          AND id NOT IN (SELECT episodeId FROM queue_items)
+        ORDER BY positionUpdatedAt DESC
+        LIMIT :limit
+    """)
+    suspend fun getInProgressEpisodesOutsideQueue(limit: Int): List<EpisodeEntity>
+
     // Obtener episodios con progreso, escuchados o cuyo estado cambió alguna vez (p. ej. desmarcados)
     @Query("SELECT * FROM episodes WHERE isPlayed = 1 OR currentPositionMs > 0 OR positionUpdatedAt > 0")
     suspend fun getPlayedOrInProgressEpisodes(): List<EpisodeEntity>
