@@ -18,6 +18,11 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.EpisodeActionTarget
+import com.ferlagod.mispodcast.ui.components.EpisodeActionsSheet
+import com.ferlagod.mispodcast.ui.components.episodeActionsOnLongPress
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,9 +90,20 @@ import com.ferlagod.mispodcast.ui.components.PodcastArtworkPlaceholder
 fun HistoryScreen(
     podcastViewModel: PodcastViewModel,
     playerViewModel: PlayerViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> }
 ) {
     val historyItems by podcastViewModel.history.collectAsState()
+
+    var actionTarget by remember { mutableStateOf<EpisodeActionTarget?>(null) }
+    actionTarget?.let { target ->
+        EpisodeActionsSheet(
+            target = target,
+            podcastViewModel = podcastViewModel,
+            onDismiss = { actionTarget = null },
+            onGoToPodcast = { onPodcastClick(target.episode.podcastId, target.podcastFeedUrl) }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -180,7 +196,10 @@ fun HistoryScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = 6.dp)
+                            .episodeActionsOnLongPress(item.episode.id) {
+                                actionTarget = EpisodeActionTarget(item.episode, item.podcastTitle, item.podcastArtworkUrl)
+                            },
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)

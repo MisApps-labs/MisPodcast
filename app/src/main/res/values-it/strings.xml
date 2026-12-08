@@ -604,7 +604,7 @@
     <!-- Bienvenida y consejos de primer uso -->
     <string name="hint_got_it">Ho capito</string>
     <string name="hint_episode_swipe">Scorri un episodio verso destra per aggiungerlo alla coda (o toglierlo se c\'è già); continua a scorrere per riprodurlo subito dopo. Scorri verso sinistra per segnarlo come ascoltato o non ascoltato.</string>
-    <string name="hint_queue_swipe">Gli stessi gesti di tutta l\'app: scorri verso destra per togliere un episodio dalla coda, o verso sinistra per segnarlo come ascoltato. Tieni premuto o trascina la maniglia per riordinare.</string>
+    <string name="hint_queue_swipe">Gli stessi gesti di tutta l\'app: scorri verso destra per togliere un episodio dalla coda, o verso sinistra per segnarlo come ascoltato. Trascina la maniglia per riordinare e tieni premuto un episodio per altre azioni.</string>
     <string name="hint_mini_player_gestures">Scorri il mini player verso l\'alto per aprire il player completo, o di lato per cambiare episodio.</string>
     <string name="onboarding_title">Benvenuto in Mis Podcast</string>
     <string name="onboarding_subtitle">Lettore di podcast libero, senza pubblicità né tracciamento. Come vuoi iniziare?</string>
@@ -787,4 +787,7 @@
     <string name="auto_continue">Continua ad ascoltare</string>
     <string name="mark_unplayed_short">Segna come non ascoltato</string>
     <string name="snackbar_play_next">Verrà riprodotto subito dopo</string>
+    <string name="add_to_queue_end">Aggiungi in fondo alla coda</string>
+    <string name="action_go_to_podcast">Vai al podcast</string>
+    <string name="action_episode_details">Dettagli dell\'episodio</string>
 </resources>

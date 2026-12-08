@@ -674,6 +674,20 @@ class PodcastViewModel @JvmOverloads constructor(
         }
     }
 
+    fun shareEpisode(context: android.content.Context, episode: EpisodeEntity, podcastTitle: String) {
+        viewModelScope.launch {
+            val podcast = repository.getPodcastByIdSync(episode.podcastId)
+            com.ferlagod.mispodcast.util.ShareHelper.shareEpisode(
+                context = context,
+                episodeTitle = episode.title,
+                podcastTitle = podcast?.title ?: podcastTitle,
+                episodeLink = episode.link,
+                audioUrl = episode.audioUrl,
+                podcastLink = podcast?.link
+            )
+        }
+    }
+
     fun toggleFavorite(episodeId: String, currentStatus: Boolean) {
         viewModelScope.launch {
             repository.toggleFavorite(episodeId, !currentStatus)

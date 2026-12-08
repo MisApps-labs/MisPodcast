@@ -141,6 +141,9 @@ fun NavGraph(
                         popUpTo(navController.graph.findStartDestination().id) { saveState = false }
                         launchSingleTop = true
                     }
+                },
+                onPodcastClick = { podcastId, feedUrl ->
+                    navController.navigate(Screen.PodcastDetail.createRoute(podcastId, feedUrl))
                 }
             )
         }
@@ -175,7 +178,10 @@ fun NavGraph(
             HistoryScreen(
                 podcastViewModel = podcastViewModel,
                 playerViewModel = playerViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onPodcastClick = { podcastId, feedUrl ->
+                    navController.navigate(Screen.PodcastDetail.createRoute(podcastId, feedUrl))
+                }
             )
         }
 
@@ -183,7 +189,10 @@ fun NavGraph(
             FavoritesScreen(
                 podcastViewModel = podcastViewModel,
                 playerViewModel = playerViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onPodcastClick = { podcastId, feedUrl ->
+                    navController.navigate(Screen.PodcastDetail.createRoute(podcastId, feedUrl))
+                }
             )
         }
 

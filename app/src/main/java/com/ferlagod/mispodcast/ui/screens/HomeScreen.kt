@@ -18,6 +18,10 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.EpisodeActionTarget
+import com.ferlagod.mispodcast.ui.components.EpisodeActionsSheet
+import com.ferlagod.mispodcast.ui.components.episodeActionsOnLongPress
+import com.ferlagod.mispodcast.ui.components.toActionTarget
 import androidx.compose.material.icons.filled.SwipeRight
 import com.ferlagod.mispodcast.ui.components.HintIds
 import com.ferlagod.mispodcast.ui.components.OneTimeHint
@@ -192,6 +196,15 @@ fun HomeScreen(
     val newReleases by podcastViewModel.newReleases.collectAsState()
     val queue by podcastViewModel.queue.collectAsState()
     val queuedEpisodeIds by podcastViewModel.queuedEpisodeIds.collectAsState()
+    var actionTarget by remember { mutableStateOf<EpisodeActionTarget?>(null) }
+    actionTarget?.let { target ->
+        EpisodeActionsSheet(
+            target = target,
+            podcastViewModel = podcastViewModel,
+            onDismiss = { actionTarget = null },
+            onGoToPodcast = { onPodcastClick(target.episode.podcastId, target.podcastFeedUrl) }
+        )
+    }
     val history by podcastViewModel.history.collectAsState()
     val currentPlayingEpisode by playerViewModel.currentEpisode.collectAsState()
     val isPlaying by playerViewModel.isPlaying.collectAsState()
@@ -850,6 +863,9 @@ fun HomeScreen(
 
                     val inQueue = item.episode.id in queuedEpisodeIds
                     SwipeableEpisodeRow(
+                        modifier = Modifier.episodeActionsOnLongPress(item.episode.id) {
+                            actionTarget = item.toActionTarget()
+                        },
                         isPlayed = item.episode.isPlayed,
                         inQueue = inQueue,
                         onSwipeToQueue = {

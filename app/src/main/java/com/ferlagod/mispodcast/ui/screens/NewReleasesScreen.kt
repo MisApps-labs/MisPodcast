@@ -18,6 +18,10 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.EpisodeActionTarget
+import com.ferlagod.mispodcast.ui.components.EpisodeActionsSheet
+import com.ferlagod.mispodcast.ui.components.episodeActionsOnLongPress
+import com.ferlagod.mispodcast.ui.components.toActionTarget
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
@@ -139,6 +143,16 @@ fun NewReleasesScreen(
 
     // Ficha del episodio abierta al pulsar su título
     var selectedEpisodeId by remember { mutableStateOf<String?>(null) }
+    var actionTarget by remember { mutableStateOf<EpisodeActionTarget?>(null) }
+    actionTarget?.let { target ->
+        EpisodeActionsSheet(
+            target = target,
+            podcastViewModel = podcastViewModel,
+            onDismiss = { actionTarget = null },
+            onGoToPodcast = { onPodcastClick(target.episode.podcastId, target.podcastFeedUrl) },
+            onShowDetails = { selectedEpisodeId = target.episode.id }
+        )
+    }
     val selectedItem = remember(selectedEpisodeId, newReleases) {
         newReleases.find { it.episode.id == selectedEpisodeId }
     }
@@ -347,6 +361,9 @@ fun NewReleasesScreen(
                 val isPlayingThis = isPlaying && currentPlayingEpisode?.id == item.episode.id
 
                 SwipeableEpisodeRow(
+                    modifier = Modifier.episodeActionsOnLongPress(item.episode.id) {
+                        actionTarget = item.toActionTarget()
+                    },
                     isPlayed = item.episode.isPlayed,
                     inQueue = inQueue,
                     onSwipeToQueue = {

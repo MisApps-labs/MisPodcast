@@ -18,6 +18,9 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.EpisodeActionTarget
+import com.ferlagod.mispodcast.ui.components.EpisodeActionsSheet
+import com.ferlagod.mispodcast.ui.components.episodeActionsOnLongPress
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -48,7 +51,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -158,7 +160,8 @@ import com.ferlagod.mispodcast.ui.theme.AccentGreen
 fun QueueScreen(
     podcastViewModel: PodcastViewModel,
     playerViewModel: PlayerViewModel,
-    onNavigateToNewReleases: () -> Unit = {}
+    onNavigateToNewReleases: () -> Unit = {},
+    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> }
 ) {
     val queueItems by podcastViewModel.queue.collectAsState()
     val isPlaying by playerViewModel.isPlaying.collectAsState()
@@ -186,6 +189,16 @@ fun QueueScreen(
     val totalMins = (totalDurationMs % 3600000) / 60000
 
     var selectedEpisodeId by remember { mutableStateOf<String?>(null) }
+    var actionTarget by remember { mutableStateOf<EpisodeActionTarget?>(null) }
+    actionTarget?.let { target ->
+        EpisodeActionsSheet(
+            target = target,
+            podcastViewModel = podcastViewModel,
+            onDismiss = { actionTarget = null },
+            onGoToPodcast = { onPodcastClick(target.episode.podcastId, target.podcastFeedUrl) },
+            onShowDetails = { selectedEpisodeId = target.episode.id }
+        )
+    }
     val selectedEpisodeItem = remember(selectedEpisodeId, queueItems) {
         queueItems.find { it.episode.id == selectedEpisodeId }
     }
@@ -754,17 +767,10 @@ fun QueueScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 20.dp, vertical = 5.dp)
-                                    // Mantener pulsada la tarjeta también permite arrastrarla
-                                    .pointerInput(episodeKey) {
-                                        detectDragGesturesAfterLongPress(
-                                            onDragStart = { startReorder(episodeKey) },
-                                            onDragEnd = { finishReorder(episodeKey) },
-                                            onDragCancel = { finishReorder(episodeKey) },
-                                            onDrag = { change, dragAmount ->
-                                                change.consume()
-                                                reorderState.onDrag(dragAmount.y)
-                                            }
-                                        )
+                                    // Mantener pulsada la tarjeta abre las acciones, como en el resto de
+                                    // listas; para reordenar se arrastra el asa
+                                    .episodeActionsOnLongPress(episodeKey) {
+                                        actionTarget = EpisodeActionTarget(item.episode, item.podcastTitle, item.podcastArtworkUrl)
                                     }
                                     .clickable { selectedEpisodeId = item.episode.id },
                                 shape = RoundedCornerShape(16.dp),

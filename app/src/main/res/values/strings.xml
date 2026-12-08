@@ -606,7 +606,7 @@
     <!-- Bienvenida y consejos de primer uso -->
     <string name="hint_got_it">Got it</string>
     <string name="hint_episode_swipe">Swipe an episode right to add it to the queue (or take it out if it is already there); keep swiping to play it next. Swipe left to mark it as played or unplayed.</string>
-    <string name="hint_queue_swipe">Same gestures as everywhere: swipe right to take an episode out of the queue, or left to mark it as played. Long-press or drag the handle to reorder.</string>
+    <string name="hint_queue_swipe">Same gestures as everywhere: swipe right to take an episode out of the queue, or left to mark it as played. Drag the handle to reorder and long-press an episode for more actions.</string>
     <string name="hint_mini_player_gestures">Swipe the mini player up to open the full player, or sideways to change episode.</string>
     <string name="onboarding_title">Welcome to Mis Podcast</string>
     <string name="onboarding_subtitle">Free podcast player with no ads or tracking. How would you like to start?</string>
@@ -782,4 +782,7 @@
     <string name="auto_continue">Continue listening</string>
     <string name="mark_unplayed_short">Mark as unplayed</string>
     <string name="snackbar_play_next">Plays next</string>
+    <string name="add_to_queue_end">Add to end of queue</string>
+    <string name="action_go_to_podcast">Go to podcast</string>
+    <string name="action_episode_details">Episode details</string>
 </resources>

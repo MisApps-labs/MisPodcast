@@ -604,7 +604,7 @@
     <!-- Bienvenida y consejos de primer uso -->
     <string name="hint_got_it">Entendi</string>
     <string name="hint_episode_swipe">Deslize um episódio para a direita para adicioná-lo à fila (ou tirá-lo se já estiver lá); continue deslizando para reproduzi-lo a seguir. Deslize para a esquerda para marcá-lo como ouvido ou não ouvido.</string>
-    <string name="hint_queue_swipe">Os mesmos gestos de todo o app: deslize para a direita para tirar um episódio da fila, ou para a esquerda para marcá-lo como ouvido. Mantenha pressionado ou arraste a alça para reordenar.</string>
+    <string name="hint_queue_swipe">Os mesmos gestos de todo o app: deslize para a direita para tirar um episódio da fila, ou para a esquerda para marcá-lo como ouvido. Arraste a alça para reordenar e mantenha pressionado um episódio para mais ações.</string>
     <string name="hint_mini_player_gestures">Deslize o mini player para cima para abrir o player completo, ou para os lados para trocar de episódio.</string>
     <string name="onboarding_title">Bem-vindo ao Mis Podcast</string>
     <string name="onboarding_subtitle">Player de podcasts livre, sem anúncios nem rastreamento. Como você quer começar?</string>
@@ -787,4 +787,7 @@
     <string name="auto_continue">Continuar a ouvir</string>
     <string name="mark_unplayed_short">Marcar como não ouvido</string>
     <string name="snackbar_play_next">Será reproduzido a seguir</string>
+    <string name="add_to_queue_end">Adicionar ao fim da fila</string>
+    <string name="action_go_to_podcast">Ir para o podcast</string>
+    <string name="action_episode_details">Detalhes do episódio</string>
 </resources>

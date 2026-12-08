@@ -18,6 +18,7 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.episodeActionsOnLongPress
 import com.ferlagod.mispodcast.util.rethrowIfCancellation
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -179,6 +180,7 @@ internal fun LazyListScope.episodesListContent(
     reconnectFolderLauncher: androidx.activity.result.ActivityResultLauncher<Uri?>,
     triggerRescanLocalFolder: () -> Unit,
     onSelectEpisode: (String) -> Unit,
+    onEpisodeLongPress: (EpisodeEntity) -> Unit,
     onOpenSettings: () -> Unit
 ) {
     // Título de sección de episodios
@@ -343,6 +345,7 @@ internal fun LazyListScope.episodesListContent(
 
             val inQueue = episode.id in queuedEpisodeIds
             SwipeableEpisodeRow(
+                modifier = Modifier.episodeActionsOnLongPress(episode.id) { onEpisodeLongPress(episode) },
                 isPlayed = episode.isPlayed,
                 inQueue = inQueue,
                 onSwipeToQueue = {

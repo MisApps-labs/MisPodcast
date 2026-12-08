@@ -18,6 +18,8 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.EpisodeActionTarget
+import com.ferlagod.mispodcast.ui.components.EpisodeActionsSheet
 import com.ferlagod.mispodcast.util.asUiText
 import com.ferlagod.mispodcast.util.ShareHelper
 import com.ferlagod.mispodcast.util.rethrowIfCancellation
@@ -301,6 +303,19 @@ fun PodcastDetailScreen(
     }
 
     var selectedEpisodeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var actionEpisode by remember { mutableStateOf<EpisodeEntity?>(null) }
+    actionEpisode?.let { episode ->
+        EpisodeActionsSheet(
+            target = EpisodeActionTarget(
+                episode = episode,
+                podcastTitle = roomPodcast?.title.orEmpty(),
+                podcastArtworkUrl = roomPodcast?.artworkUrl.orEmpty()
+            ),
+            podcastViewModel = podcastViewModel,
+            onDismiss = { actionEpisode = null },
+            onShowDetails = { selectedEpisodeId = episode.id }
+        )
+    }
     val selectedEpisode = remember(selectedEpisodeId, sortedEpisodes) {
         sortedEpisodes.find { it.id == selectedEpisodeId }
     }
@@ -558,6 +573,7 @@ fun PodcastDetailScreen(
                                         reconnectFolderLauncher = reconnectFolderLauncher,
                                         triggerRescanLocalFolder = triggerRescanLocalFolder,
                                         onSelectEpisode = { selectedEpisodeId = it },
+                                        onEpisodeLongPress = { actionEpisode = it },
                                         onOpenSettings = { showPodcastSettingsSheet = true }
                                     )
                                 }
@@ -616,6 +632,7 @@ fun PodcastDetailScreen(
                                     reconnectFolderLauncher = reconnectFolderLauncher,
                                     triggerRescanLocalFolder = triggerRescanLocalFolder,
                                     onSelectEpisode = { selectedEpisodeId = it },
+                                    onEpisodeLongPress = { actionEpisode = it },
                                     onOpenSettings = { showPodcastSettingsSheet = true }
                                 )
                             }

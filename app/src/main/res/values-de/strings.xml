@@ -604,7 +604,7 @@
     <!-- Bienvenida y consejos de primer uso -->
     <string name="hint_got_it">Verstanden</string>
     <string name="hint_episode_swipe">Wische eine Folge nach rechts, um sie zur Warteschlange hinzuzufügen (oder zu entfernen, wenn sie schon drin ist); wische weiter, um sie als Nächstes abzuspielen. Wische nach links, um sie als gehört oder ungehört zu markieren.</string>
-    <string name="hint_queue_swipe">Dieselben Gesten wie überall: Wische nach rechts, um eine Folge aus der Warteschlange zu entfernen, oder nach links, um sie als gehört zu markieren. Lange drücken oder am Griff ziehen, um die Reihenfolge zu ändern.</string>
+    <string name="hint_queue_swipe">Dieselben Gesten wie überall: Wische nach rechts, um eine Folge aus der Warteschlange zu entfernen, oder nach links, um sie als gehört zu markieren. Ziehe am Griff, um die Reihenfolge zu ändern, und halte eine Folge gedrückt für weitere Aktionen.</string>
     <string name="hint_mini_player_gestures">Wische den Mini-Player nach oben, um den vollständigen Player zu öffnen, oder seitwärts, um die Folge zu wechseln.</string>
     <string name="onboarding_title">Willkommen bei Mis Podcast</string>
     <string name="onboarding_subtitle">Freier Podcast-Player ohne Werbung und Tracking. Wie möchtest du beginnen?</string>
@@ -780,4 +780,7 @@
     <string name="auto_continue">Weiterhören</string>
     <string name="mark_unplayed_short">Als ungehört markieren</string>
     <string name="snackbar_play_next">Wird als Nächstes abgespielt</string>
+    <string name="add_to_queue_end">Ans Ende der Warteschlange</string>
+    <string name="action_go_to_podcast">Zum Podcast</string>
+    <string name="action_episode_details">Folgendetails</string>
 </resources>
