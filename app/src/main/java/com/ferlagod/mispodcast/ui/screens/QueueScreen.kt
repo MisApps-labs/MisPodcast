@@ -18,6 +18,7 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.EpisodeGesturesHint
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -31,10 +32,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import com.ferlagod.mispodcast.util.ShareHelper
 import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.filled.SwipeRight
 import androidx.compose.material.icons.filled.RemoveCircle
-import com.ferlagod.mispodcast.ui.components.HintIds
-import com.ferlagod.mispodcast.ui.components.OneTimeHint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -611,13 +609,8 @@ fun QueueScreen(
                     }
                 }
 
-                item(key = "hint_queue_swipe") {
-                    OneTimeHint(
-                        hintId = HintIds.QUEUE_SWIPE,
-                        text = stringResource(R.string.hint_queue_swipe),
-                        icon = Icons.Filled.SwipeRight,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-                    )
+                item(key = "hint_episode_swipe") {
+                    EpisodeGesturesHint(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                 }
 
                 itemsIndexed(

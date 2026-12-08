@@ -603,8 +603,7 @@
 
     <!-- Bienvenida y consejos de primer uso -->
     <string name="hint_got_it">Compris</string>
-    <string name="hint_episode_swipe">Balayez un épisode vers la droite pour l\'ajouter à la file d\'attente (ou l\'en retirer s\'il y est déjà) ; continuez pour le lire ensuite. Balayez vers la gauche pour le marquer comme écouté ou non écouté.</string>
-    <string name="hint_queue_swipe">Les mêmes gestes que partout : balayez vers la droite pour retirer un épisode de la file d\'attente, ou vers la gauche pour le marquer comme écouté. Faites glisser la poignée pour réorganiser et appuyez longuement sur un épisode pour plus d\'actions.</string>
+    <string name="hint_episode_swipe">Balayez un épisode vers la droite pour l\'ajouter à la file d\'attente (ou l\'en retirer s\'il y est déjà) ; continuez pour le lire ensuite. Balayez vers la gauche pour le marquer comme écouté ou non écouté. Appuyez longuement sur un épisode pour plus d\'actions.</string>
     <string name="hint_mini_player_gestures">Balayez le mini-lecteur vers le haut pour ouvrir le lecteur complet, ou sur les côtés pour changer d\'épisode.</string>
     <string name="onboarding_title">Bienvenue dans Mis Podcast</string>
     <string name="onboarding_subtitle">Lecteur de podcasts libre, sans publicité ni pistage. Comment voulez-vous commencer ?</string>

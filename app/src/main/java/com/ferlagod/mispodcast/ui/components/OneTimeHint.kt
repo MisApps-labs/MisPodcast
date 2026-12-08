@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SwipeRight
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -61,6 +62,7 @@ import kotlinx.coroutines.launch
  */
 object HintIds {
     const val EPISODE_SWIPE = "episode_swipe"
+    /** Antigua pista propia de la cola: ya solo sirve para no repetir la común a quien la descartó. */
     const val QUEUE_SWIPE = "queue_swipe"
     const val MINI_PLAYER_GESTURES = "mini_player_gestures"
 }
@@ -76,7 +78,8 @@ fun OneTimeHint(
     hintId: String,
     text: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Outlined.Lightbulb
+    icon: ImageVector = Icons.Outlined.Lightbulb,
+    alsoDismissedBy: List<String> = emptyList()
 ) {
     if (TestEnvironment.isInstrumented) return
 
@@ -86,7 +89,8 @@ fun OneTimeHint(
     val scope = rememberCoroutineScope()
 
     AnimatedVisibility(
-        visible = dismissed != null && hintId !in dismissed.orEmpty(),
+        visible = dismissed != null && hintId !in dismissed.orEmpty() &&
+            alsoDismissedBy.none { it in dismissed.orEmpty() },
         enter = fadeIn() + expandVertically(),
         exit = fadeOut() + shrinkVertically(),
         modifier = modifier
@@ -118,4 +122,19 @@ fun OneTimeHint(
             }
         }
     }
+}
+
+/**
+ * La única pista de gestos de episodio de toda la app (deslizar y pulsación larga). Es la misma en
+ * Inicio, Novedades, Cola y la ficha del podcast: descartarla en una pantalla la quita de todas.
+ */
+@Composable
+fun EpisodeGesturesHint(modifier: Modifier = Modifier) {
+    OneTimeHint(
+        hintId = HintIds.EPISODE_SWIPE,
+        text = stringResource(R.string.hint_episode_swipe),
+        icon = Icons.Filled.SwipeRight,
+        alsoDismissedBy = listOf(HintIds.QUEUE_SWIPE),
+        modifier = modifier
+    )
 }

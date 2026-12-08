@@ -18,6 +18,7 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.EpisodeGesturesHint
 import com.ferlagod.mispodcast.ui.components.episodeAccessibilityActions
 import com.ferlagod.mispodcast.ui.components.EpisodeProgressLine
 import com.ferlagod.mispodcast.ui.components.EpisodeStatusIcons
@@ -32,9 +33,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.filled.ClearAll
-import androidx.compose.material.icons.filled.SwipeRight
-import com.ferlagod.mispodcast.ui.components.HintIds
-import com.ferlagod.mispodcast.ui.components.OneTimeHint
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.background
@@ -350,12 +348,7 @@ fun NewReleasesScreen(
                 }
             }
             item(key = "hint_episode_swipe") {
-                OneTimeHint(
-                    hintId = HintIds.EPISODE_SWIPE,
-                    text = stringResource(R.string.hint_episode_swipe),
-                    icon = Icons.Filled.SwipeRight,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-                )
+                EpisodeGesturesHint(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
             }
             items(filteredReleases, key = { it.episode.id }) { item ->
                 val downloadState = downloadStates[item.episode.id] ?: podcastViewModel.getEpisodeDownloadState(item.episode)

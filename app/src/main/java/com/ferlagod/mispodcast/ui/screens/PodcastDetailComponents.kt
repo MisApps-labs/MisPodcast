@@ -18,6 +18,7 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.EpisodeGesturesHint
 import com.ferlagod.mispodcast.ui.components.episodeAccessibilityActions
 import com.ferlagod.mispodcast.ui.components.EpisodeStatusIcons
 import com.ferlagod.mispodcast.ui.components.episodeActionsOnLongPress
@@ -394,6 +395,9 @@ internal fun LazyListScope.episodesListContent(
             }
         }
     } else {
+        item(key = "hint_episode_swipe") {
+            EpisodeGesturesHint(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        }
         items(sortedEpisodes, key = { it.id }) { episode ->
             val isThisPlaying = currentEpisodePlaying?.id == episode.id && isPlaying
             val downloadState = downloadStates[episode.id] ?: podcastViewModel.getEpisodeDownloadState(episode)
