@@ -813,4 +813,5 @@
         <item quantity="one">%d Download löschen?</item>
         <item quantity="other">%d Downloads löschen?</item>
     </plurals>
+    <string name="nav_library">Bibliothek</string>
 </resources>

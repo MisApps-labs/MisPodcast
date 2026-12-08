@@ -827,4 +827,5 @@
         <item quantity="many">¿Eliminar %d descargas?</item>
         <item quantity="other">¿Eliminar %d descargas?</item>
     </plurals>
+    <string name="nav_library">Biblioteca</string>
 </resources>

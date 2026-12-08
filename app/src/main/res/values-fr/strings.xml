@@ -825,4 +825,5 @@
         <item quantity="many">Supprimer %d téléchargements ?</item>
         <item quantity="other">Supprimer %d téléchargements ?</item>
     </plurals>
+    <string name="nav_library">Bibliothèque</string>
 </resources>

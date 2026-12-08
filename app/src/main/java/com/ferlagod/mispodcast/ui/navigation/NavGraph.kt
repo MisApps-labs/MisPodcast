@@ -162,8 +162,9 @@ fun NavGraph(
         }
 
         composable(Screen.Subscriptions.route) {
-            SubscriptionsScreen(
+            com.ferlagod.mispodcast.ui.screens.LibraryScreen(
                 podcastViewModel = podcastViewModel,
+                playerViewModel = playerViewModel,
                 onNavigateToAddPodcast = {
                     navController.navigate(Screen.AddPodcast.route)
                 },

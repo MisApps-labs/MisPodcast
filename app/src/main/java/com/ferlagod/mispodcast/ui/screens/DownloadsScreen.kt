@@ -240,7 +240,7 @@ fun DownloadsScreen(
     }
 
     if (embedded) {
-        content(PaddingValues())
+        content(PaddingValues(bottom = 120.dp))
     } else {
         Scaffold(
             topBar = {

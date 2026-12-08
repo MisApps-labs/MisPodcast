@@ -84,8 +84,10 @@ import com.ferlagod.mispodcast.ui.components.PodcastArtworkPlaceholder
 fun FavoritesScreen(
     podcastViewModel: PodcastViewModel,
     playerViewModel: PlayerViewModel,
-    onNavigateBack: () -> Unit,
-    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> }
+    onNavigateBack: () -> Unit = {},
+    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> },
+    /** true dentro de Biblioteca: sin barra superior propia. */
+    embedded: Boolean = false
 ) {
     val favorites by podcastViewModel.favorites.collectAsState()
 
@@ -99,30 +101,7 @@ fun FavoritesScreen(
         )
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.menu_favorites),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        }
-    ) { innerPadding ->
+    val body: @Composable (PaddingValues) -> Unit = { innerPadding ->
         if (favorites.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -266,5 +245,35 @@ fun FavoritesScreen(
                 }
             }
         }
+    }
+
+    if (embedded) {
+        body(PaddingValues(bottom = 120.dp))
+    } else {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(R.string.menu_favorites),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.btn_back)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
+                )
+            },
+            content = body
+        )
     }
 }

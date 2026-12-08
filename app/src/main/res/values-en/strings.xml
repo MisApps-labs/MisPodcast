@@ -813,4 +813,5 @@
         <item quantity="one">Delete %d download?</item>
         <item quantity="other">Delete %d downloads?</item>
     </plurals>
+    <string name="nav_library">Library</string>
 </resources>

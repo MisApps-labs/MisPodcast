@@ -73,9 +73,10 @@ sealed class Screen(
         unselectedIcon = Icons.Outlined.NewReleases
     )
 
+    // Biblioteca: suscripciones, descargas, favoritos e historial (la ruta conserva su nombre)
     data object Subscriptions : Screen(
         route = "subscriptions",
-        titleRes = R.string.nav_subscriptions,
+        titleRes = R.string.nav_library,
         selectedIcon = Icons.Filled.LibraryMusic,
         unselectedIcon = Icons.Outlined.LibraryMusic
     )
@@ -161,9 +162,6 @@ data class MoreMenuItem(
 
 val moreMenuItems: List<MoreMenuItem>
     get() = listOf(
-        MoreMenuItem("Historial", R.string.menu_history, Icons.Filled.History, Screen.History.route),
-        MoreMenuItem("Episodios favoritos", R.string.menu_favorites, Icons.Filled.Favorite, Screen.Favorites.route),
-        MoreMenuItem("Descargas", R.string.menu_downloads, Icons.Filled.DownloadDone, Screen.Downloads.route),
         MoreMenuItem("Estadísticas", R.string.menu_stats, Icons.Filled.BarChart, Screen.Stats.route),
         MoreMenuItem("Añadir podcast", R.string.menu_add_podcast, Icons.Filled.AddCircle, Screen.AddPodcast.route),
         MoreMenuItem("Ajustes", R.string.menu_settings, Icons.Filled.Settings, Screen.Settings.route),

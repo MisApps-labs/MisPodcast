@@ -90,8 +90,10 @@ import com.ferlagod.mispodcast.ui.components.PodcastArtworkPlaceholder
 fun HistoryScreen(
     podcastViewModel: PodcastViewModel,
     playerViewModel: PlayerViewModel,
-    onNavigateBack: () -> Unit,
-    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> }
+    onNavigateBack: () -> Unit = {},
+    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> },
+    /** true dentro de Biblioteca: sin barra superior propia. */
+    embedded: Boolean = false
 ) {
     val historyItems by podcastViewModel.history.collectAsState()
 
@@ -105,39 +107,7 @@ fun HistoryScreen(
         )
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.menu_history),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back)
-                        )
-                    }
-                },
-                actions = {
-                    if (historyItems.isNotEmpty()) {
-                        TextButton(onClick = { podcastViewModel.clearHistory() }) {
-                            Icon(Icons.Filled.ClearAll, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        }
-    ) { innerPadding ->
+    val body: @Composable (PaddingValues) -> Unit = { innerPadding ->
         if (historyItems.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -290,5 +260,60 @@ fun HistoryScreen(
                 }
             }
         }
+    }
+
+    if (embedded) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (historyItems.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = { podcastViewModel.clearHistory() }) {
+                        Icon(Icons.Filled.ClearAll, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+            body(PaddingValues(bottom = 120.dp))
+        }
+    } else {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(R.string.menu_history),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.btn_back)
+                            )
+                        }
+                    },
+                    actions = {
+                        if (historyItems.isNotEmpty()) {
+                            TextButton(onClick = { podcastViewModel.clearHistory() }) {
+                                Icon(Icons.Filled.ClearAll, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
+                )
+            },
+            content = body
+        )
     }
 }

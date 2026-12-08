@@ -91,7 +91,8 @@ import com.ferlagod.mispodcast.ui.components.PodcastArtworkPlaceholder
 fun SubscriptionsScreen(
     podcastViewModel: PodcastViewModel,
     onNavigateToAddPodcast: () -> Unit = {},
-    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> }
+    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> },
+    embedded: Boolean = false
 ) {
     val subscriptions by podcastViewModel.subscribedPodcasts.collectAsState()
     val currentSortOption by podcastViewModel.subscriptionSortOption.collectAsState()
@@ -114,46 +115,49 @@ fun SubscriptionsScreen(
         columns = GridCells.Fixed(3), // Cuadrícula de 3 columnas exacta
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .then(if (embedded) Modifier else Modifier.statusBarsPadding())
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 140.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (embedded) 4.dp else 16.dp, bottom = 140.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(span = { GridItemSpan(3) }) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.library),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                // Dentro de Biblioteca, el título y el botón de añadir los pone la propia Biblioteca
+                if (!embedded) {
                     Text(
-                        text = stringResource(R.string.nav_subscriptions),
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onBackground
+                        text = stringResource(R.string.library),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
                     )
-
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(
-                            onClick = onNavigateToAddPodcast,
-                            modifier = Modifier
-                                .size(38.dp)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape)
+                        Text(
+                            text = stringResource(R.string.nav_subscriptions),
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Add,
-                                contentDescription = stringResource(R.string.menu_add_podcast),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                            IconButton(
+                                onClick = onNavigateToAddPodcast,
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Add,
+                                    contentDescription = stringResource(R.string.menu_add_podcast),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }
