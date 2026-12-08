@@ -764,4 +764,17 @@
         <item quantity="many">%d episódios removidos da fila</item>
         <item quantity="other">%d episódios removidos da fila</item>
     </plurals>
+    <plurals name="feed_problems_title">
+        <item quantity="one">%d feed não atualiza</item>
+        <item quantity="other">%d feeds não atualizam</item>
+    </plurals>
+    <string name="feed_problems_sub">Toque para ver o motivo e tentar novamente</string>
+    <string name="feed_problems_sheet_title">Feeds com problemas</string>
+    <string name="feed_problems_sheet_sub">Falharam várias vezes seguidas. O endereço pode ter mudado ou o servidor pode estar em baixo.</string>
+    <string name="feed_problems_none">Não há feeds com problemas</string>
+    <string name="feed_problems_open">Abrir podcast</string>
+    <plurals name="feed_problems_failures">
+        <item quantity="one">%d falha seguida</item>
+        <item quantity="other">%d falhas seguidas</item>
+    </plurals>
 </resources>

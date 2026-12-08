@@ -757,4 +757,17 @@
         <item quantity="one">%d episode removed from the queue</item>
         <item quantity="other">%d episodes removed from the queue</item>
     </plurals>
+    <plurals name="feed_problems_title">
+        <item quantity="one">%d feed isn't updating</item>
+        <item quantity="other">%d feeds aren't updating</item>
+    </plurals>
+    <string name="feed_problems_sub">Tap to see why and retry</string>
+    <string name="feed_problems_sheet_title">Feeds with problems</string>
+    <string name="feed_problems_sheet_sub">They have failed several times in a row. The address may have changed or the server may be down.</string>
+    <string name="feed_problems_none">No feeds with problems</string>
+    <string name="feed_problems_open">Open podcast</string>
+    <plurals name="feed_problems_failures">
+        <item quantity="one">%d failure in a row</item>
+        <item quantity="other">%d failures in a row</item>
+    </plurals>
 </resources>

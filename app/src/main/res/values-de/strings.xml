@@ -757,4 +757,17 @@
         <item quantity="one">%d Folge aus der Warteschlange entfernt</item>
         <item quantity="other">%d Folgen aus der Warteschlange entfernt</item>
     </plurals>
+    <plurals name="feed_problems_title">
+        <item quantity="one">%d Feed wird nicht aktualisiert</item>
+        <item quantity="other">%d Feeds werden nicht aktualisiert</item>
+    </plurals>
+    <string name="feed_problems_sub">Tippen, um den Grund zu sehen und es erneut zu versuchen</string>
+    <string name="feed_problems_sheet_title">Feeds mit Problemen</string>
+    <string name="feed_problems_sheet_sub">Sie sind mehrmals hintereinander fehlgeschlagen. Vielleicht hat sich die Adresse geändert oder der Server ist ausgefallen.</string>
+    <string name="feed_problems_none">Keine Feeds mit Problemen</string>
+    <string name="feed_problems_open">Podcast öffnen</string>
+    <plurals name="feed_problems_failures">
+        <item quantity="one">%d Fehler in Folge</item>
+        <item quantity="other">%d Fehler in Folge</item>
+    </plurals>
 </resources>

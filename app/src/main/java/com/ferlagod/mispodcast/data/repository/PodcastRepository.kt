@@ -492,7 +492,17 @@ class PodcastRepository(
 
     fun getSubscribedPodcasts(): Flow<List<PodcastEntity>> = podcastDao.getSubscribedPodcastsFlow()
 
+    /**
+     * Feeds que llevan varios fallos seguidos. Un fallo suelto (sin cobertura un momento) no se
+     * muestra: solo los que parecen rotos de verdad (URL cambiada, servidor caído, feed inválido).
+     */
+    fun getPodcastsWithFeedProblems(): Flow<List<PodcastEntity>> =
+        podcastDao.getPodcastsWithFeedErrorsFlow(FEED_PROBLEM_MIN_FAILURES)
+
     companion object {
+        /** Fallos seguidos a partir de los cuales un feed se considera con problemas. */
+        const val FEED_PROBLEM_MIN_FAILURES = 3
+
         fun buildCandidateKeys(podcastId: String?, feedUrl: String?): List<String> {
             val results = LinkedHashSet<String>()
             val inputs = listOfNotNull(podcastId?.trim(), feedUrl?.trim()).filter { it.isNotBlank() }

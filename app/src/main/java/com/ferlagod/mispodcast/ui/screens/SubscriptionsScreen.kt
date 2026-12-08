@@ -95,6 +95,20 @@ fun SubscriptionsScreen(
 ) {
     val subscriptions by podcastViewModel.subscribedPodcasts.collectAsState()
     val currentSortOption by podcastViewModel.subscriptionSortOption.collectAsState()
+    val feedProblems by podcastViewModel.feedProblems.collectAsState()
+    var showFeedProblems by remember { mutableStateOf(false) }
+
+    if (showFeedProblems) {
+        com.ferlagod.mispodcast.ui.components.FeedProblemsBottomSheet(
+            podcasts = feedProblems,
+            onRetry = { podcastViewModel.refreshPodcast(it.id) },
+            onOpenPodcast = {
+                showFeedProblems = false
+                onPodcastClick(it.id, it.feedUrl)
+            },
+            onDismissRequest = { showFeedProblems = false }
+        )
+    }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(3), // Cuadrícula de 3 columnas exacta
@@ -209,6 +223,13 @@ fun SubscriptionsScreen(
                             }
                         }
                     }
+                }
+                if (feedProblems.isNotEmpty()) {
+                    com.ferlagod.mispodcast.ui.components.FeedProblemsCard(
+                        count = feedProblems.size,
+                        onClick = { showFeedProblems = true },
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
             }

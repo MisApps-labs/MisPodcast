@@ -764,4 +764,17 @@
         <item quantity="many">%d épisodes retirés de la file</item>
         <item quantity="other">%d épisodes retirés de la file</item>
     </plurals>
+    <plurals name="feed_problems_title">
+        <item quantity="one">%d flux ne se met pas à jour</item>
+        <item quantity="other">%d flux ne se mettent pas à jour</item>
+    </plurals>
+    <string name="feed_problems_sub">Touchez pour voir pourquoi et réessayer</string>
+    <string name="feed_problems_sheet_title">Flux en échec</string>
+    <string name="feed_problems_sheet_sub">Ils ont échoué plusieurs fois de suite. L\'adresse a peut-être changé ou le serveur est en panne.</string>
+    <string name="feed_problems_none">Aucun flux en échec</string>
+    <string name="feed_problems_open">Ouvrir le podcast</string>
+    <plurals name="feed_problems_failures">
+        <item quantity="one">%d échec consécutif</item>
+        <item quantity="other">%d échecs consécutifs</item>
+    </plurals>
 </resources>

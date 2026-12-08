@@ -182,9 +182,9 @@ interface PodcastDao {
     @Query("UPDATE podcasts SET lastFeedError = NULL, feedErrorCount = 0 WHERE id = :podcastId")
     suspend fun clearFeedError(podcastId: String): Int
 
-    /** Podcasts suscritos cuyo feed ha fallado en la última actualización. */
-    @Query("SELECT * FROM podcasts WHERE isSubscribed = 1 AND isLocalFolder = 0 AND lastFeedError IS NOT NULL ORDER BY feedErrorCount DESC, title COLLATE NOCASE")
-    fun getPodcastsWithFeedErrorsFlow(): kotlinx.coroutines.flow.Flow<List<PodcastEntity>>
+    /** Podcasts suscritos cuyo feed lleva al menos [minFailures] fallos seguidos. */
+    @Query("SELECT * FROM podcasts WHERE isSubscribed = 1 AND isLocalFolder = 0 AND lastFeedError IS NOT NULL AND feedErrorCount >= :minFailures ORDER BY feedErrorCount DESC, title COLLATE NOCASE")
+    fun getPodcastsWithFeedErrorsFlow(minFailures: Int): kotlinx.coroutines.flow.Flow<List<PodcastEntity>>
 
     @Query("""
         UPDATE podcasts 

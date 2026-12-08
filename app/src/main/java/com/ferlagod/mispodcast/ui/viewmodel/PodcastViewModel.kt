@@ -120,6 +120,10 @@ class PodcastViewModel @JvmOverloads constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SubscriptionSortOption.RECENTLY_SUBSCRIBED)
 
+    /** Suscripciones cuyo feed no se consigue actualizar (ver [PodcastRepository.getPodcastsWithFeedProblems]). */
+    val feedProblems: StateFlow<List<PodcastEntity>> = repository.getPodcastsWithFeedProblems()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val subscribedPodcasts: StateFlow<List<PodcastEntity>> = combine(
         repository.getSubscribedPodcasts(),
         subscriptionSortOption
