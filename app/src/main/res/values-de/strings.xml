@@ -770,4 +770,6 @@
         <item quantity="one">%d Fehler in Folge</item>
         <item quantity="other">%d Fehler in Folge</item>
     </plurals>
+    <string name="smart_rewind_title">Intelligentes Zurückspulen</string>
+    <string name="smart_rewind_sub">Nach einer langen Pause beim Fortsetzen ein paar Sekunden zurückgehen</string>
 </resources>

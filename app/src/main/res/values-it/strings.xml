@@ -777,4 +777,6 @@
         <item quantity="one">%d errore di seguito</item>
         <item quantity="other">%d errori di seguito</item>
     </plurals>
+    <string name="smart_rewind_title">Riavvolgimento intelligente</string>
+    <string name="smart_rewind_sub">Dopo una lunga pausa, riprendi qualche secondo prima</string>
 </resources>

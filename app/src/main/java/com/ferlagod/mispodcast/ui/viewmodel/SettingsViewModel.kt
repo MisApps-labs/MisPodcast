@@ -179,6 +179,10 @@ class SettingsViewModel @JvmOverloads constructor(
         viewModelScope.launch { preferencesManager.setNavigationPromptBehavior(behavior) }
     }
 
+    fun setSmartRewindEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesManager.setSmartRewindEnabled(enabled) }
+    }
+
     fun setAutoDownloadNewEpisodes(enabled: Boolean) {
         viewModelScope.launch { preferencesManager.setAutoDownloadNewEpisodes(enabled) }
     }

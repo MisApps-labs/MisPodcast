@@ -779,4 +779,6 @@
         <item quantity="one">%d fallo seguido</item>
         <item quantity="other">%d fallos seguidos</item>
     </plurals>
+    <string name="smart_rewind_title">Rebobinado inteligente</string>
+    <string name="smart_rewind_sub">Al reanudar tras una pausa larga, retrocede unos segundos</string>
 </resources>

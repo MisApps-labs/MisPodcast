@@ -770,4 +770,6 @@
         <item quantity="one">%d failure in a row</item>
         <item quantity="other">%d failures in a row</item>
     </plurals>
+    <string name="smart_rewind_title">Smart rewind</string>
+    <string name="smart_rewind_sub">When resuming after a long pause, go back a few seconds</string>
 </resources>

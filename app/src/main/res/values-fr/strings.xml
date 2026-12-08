@@ -777,4 +777,6 @@
         <item quantity="one">%d échec consécutif</item>
         <item quantity="other">%d échecs consécutifs</item>
     </plurals>
+    <string name="smart_rewind_title">Retour intelligent</string>
+    <string name="smart_rewind_sub">Après une longue pause, reprendre quelques secondes plus tôt</string>
 </resources>

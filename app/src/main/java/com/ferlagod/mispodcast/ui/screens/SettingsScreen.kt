@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.RecordVoiceOver
@@ -418,6 +419,17 @@ fun SettingsScreen(
                             subtitle = stringResource(R.string.skip_silence_sub),
                             checked = settings.skipSilence,
                             onCheckedChange = { settingsViewModel.setSkipSilence(it) }
+                        )
+
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+
+                        // Rebobinado inteligente al reanudar tras una pausa larga
+                        SettingsSwitchRow(
+                            icon = Icons.Filled.History,
+                            title = stringResource(R.string.smart_rewind_title),
+                            subtitle = stringResource(R.string.smart_rewind_sub),
+                            checked = settings.smartRewindEnabled,
+                            onCheckedChange = { settingsViewModel.setSmartRewindEnabled(it) }
                         )
 
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)

@@ -115,6 +115,9 @@ class PodcastPlaybackService : MediaLibraryService() {
     private var skippedPastEndEpisodeId: String? = null
     private lateinit var streamPreloader: StreamPreloader
     private lateinit var networkRecovery: PlaybackNetworkRecovery
+    @Volatile private var smartRewindEnabled = true
+    /** Última pausa del usuario: sobrevive a que Android cierre el servicio durante la noche. */
+    private val pauseStore by lazy { getSharedPreferences("playback_pause_state", Context.MODE_PRIVATE) }
     /** «Descargar solo con Wi-Fi»: también limita la precarga de la cola. */
     @Volatile private var preloadOnlyOnUnmetered = true
 
@@ -125,6 +128,8 @@ class PodcastPlaybackService : MediaLibraryService() {
         const val NOTIFICATION_ID = 1001
         /** Episodios siguientes de la cola cuyo comienzo se precarga en la caché. */
         private const val PRELOAD_UPCOMING_COUNT = 2
+        private const val KEY_PAUSED_EPISODE = "paused_episode_id"
+        private const val KEY_PAUSED_AT = "paused_at_wall_ms"
 
         val PLAYBACK_SPEEDS = PlaybackController.PLAYBACK_SPEEDS
         val COMMAND_REPLAY_10 = PlaybackController.COMMAND_REPLAY_10
@@ -220,6 +225,12 @@ class PodcastPlaybackService : MediaLibraryService() {
                 .map { it.downloadOnlyOnWifi }
                 .distinctUntilChanged()
                 .collect { preloadOnlyOnUnmetered = it }
+        }
+        serviceScope.launch {
+            preferencesManager.userSettingsFlow
+                .map { it.smartRewindEnabled }
+                .distinctUntilChanged()
+                .collect { smartRewindEnabled = it }
         }
         serviceScope.launch {
             // Indicaciones de Maps/Waze (también en Android Auto): pausar o atenuar. ExoPlayer
@@ -401,6 +412,11 @@ class PodcastPlaybackService : MediaLibraryService() {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 // Si el usuario pausa mientras se espera a la red, no reanudar por nuestra cuenta
                 if (!playWhenReady) networkRecovery.reset()
+                // Solo pausas y reanudaciones del usuario (app, notificación, Auto, auriculares,
+                // temporizador): las del foco de audio o el búfer no cambian playWhenReady
+                if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                    if (playWhenReady) applySmartRewind() else rememberPause()
+                }
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -974,6 +990,28 @@ class PodcastPlaybackService : MediaLibraryService() {
             player.seekTo(nextIndex, resumeMs)
         }
         return true
+    }
+
+    private fun rememberPause() {
+        val episodeId = currentPlayingEpisodeId ?: return
+        pauseStore.edit()
+            .putString(KEY_PAUSED_EPISODE, episodeId)
+            .putLong(KEY_PAUSED_AT, System.currentTimeMillis())
+            .apply()
+    }
+
+    /** Al reanudar el mismo episodio tras una pausa larga, retrocede unos segundos ([SmartRewind]). */
+    private fun applySmartRewind() {
+        val pausedEpisode = pauseStore.getString(KEY_PAUSED_EPISODE, null)
+        val pausedAt = pauseStore.getLong(KEY_PAUSED_AT, 0L)
+        if (pausedEpisode == null) return
+        pauseStore.edit().clear().apply()
+        if (!smartRewindEnabled || pausedAt <= 0L || pausedEpisode != currentPlayingEpisodeId) return
+        val pausedFor = System.currentTimeMillis() - pausedAt
+        if (pausedFor <= 0L) return
+        val position = player.currentPosition
+        val target = SmartRewind.resumePositionMs(position, pausedFor)
+        if (target < position) player.seekTo(target)
     }
 
     /** Episodios para los que ya se reintentó con la URL original (un solo intento por episodio). */

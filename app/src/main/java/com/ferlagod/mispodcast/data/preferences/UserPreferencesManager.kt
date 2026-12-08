@@ -127,6 +127,7 @@ data class UserSettings(
     val skipBackwardSeconds: Int = 10,
     val defaultPlaybackSpeed: Float = 1.0f,
     val skipSilence: Boolean = false,
+    val smartRewindEnabled: Boolean = true,
     val autoDownloadNewEpisodes: Boolean = false,
     val downloadOnlyOnWifi: Boolean = true,
     val downloadOnlyWhenCharging: Boolean = false,
@@ -168,6 +169,7 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_SKIP_BACKWARD = intPreferencesKey("skip_backward_seconds")
         private val KEY_DEFAULT_SPEED = floatPreferencesKey("default_playback_speed")
         private val KEY_SKIP_SILENCE = booleanPreferencesKey("skip_silence")
+        private val KEY_SMART_REWIND = booleanPreferencesKey("smart_rewind_enabled")
         private val KEY_AUTO_DOWNLOAD = booleanPreferencesKey("auto_download_new")
         private val KEY_DOWNLOAD_ONLY_WIFI = booleanPreferencesKey("download_only_wifi")
         private val KEY_DOWNLOAD_ONLY_CHARGING = booleanPreferencesKey("download_only_charging")
@@ -251,6 +253,7 @@ class UserPreferencesManager(private val context: Context) {
             skipBackwardSeconds = preferences[KEY_SKIP_BACKWARD] ?: 10,
             defaultPlaybackSpeed = preferences[KEY_DEFAULT_SPEED] ?: 1.0f,
             skipSilence = preferences[KEY_SKIP_SILENCE] ?: false,
+            smartRewindEnabled = preferences[KEY_SMART_REWIND] ?: true,
             autoDownloadNewEpisodes = preferences[KEY_AUTO_DOWNLOAD] ?: false,
             downloadOnlyOnWifi = preferences[KEY_DOWNLOAD_ONLY_WIFI] ?: true,
             downloadOnlyWhenCharging = preferences[KEY_DOWNLOAD_ONLY_CHARGING] ?: false,
@@ -303,6 +306,10 @@ class UserPreferencesManager(private val context: Context) {
 
     suspend fun setSkipSilence(enabled: Boolean) {
         context.dataStore.edit { it[KEY_SKIP_SILENCE] = enabled }
+    }
+
+    suspend fun setSmartRewindEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_SMART_REWIND] = enabled }
     }
 
     suspend fun setAutoDownloadNewEpisodes(enabled: Boolean) {

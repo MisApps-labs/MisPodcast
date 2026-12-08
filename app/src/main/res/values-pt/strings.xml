@@ -777,4 +777,6 @@
         <item quantity="one">%d falha seguida</item>
         <item quantity="other">%d falhas seguidas</item>
     </plurals>
+    <string name="smart_rewind_title">Retrocesso inteligente</string>
+    <string name="smart_rewind_sub">Ao retomar após uma pausa longa, recua alguns segundos</string>
 </resources>
