@@ -802,4 +802,9 @@
     <string name="player_finish_and_next">Terminar y pasar al siguiente</string>
     <string name="sleep_quick_15">Dormir en 15 minutos</string>
     <string name="sleep_quick_add_15">15 minutos más</string>
+    <plurals name="snackbar_new_releases_cleared">
+        <item quantity="one">%d episodio quitado de Novedades</item>
+        <item quantity="many">%d episodios quitados de Novedades</item>
+        <item quantity="other">%d episodios quitados de Novedades</item>
+    </plurals>
 </resources>

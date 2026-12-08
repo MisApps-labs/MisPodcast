@@ -449,8 +449,13 @@ class PodcastViewModel @JvmOverloads constructor(
         val message: UiText,
         internal val snapshot: com.ferlagod.mispodcast.data.local.model.EpisodeUndoSnapshot? = null,
         /** Cola completa antes de la acción, para deshacer «Vaciar cola» u «Ordenar». */
-        internal val queueSnapshot: List<com.ferlagod.mispodcast.data.local.entities.QueueItemEntity>? = null
-    )
+        internal val queueSnapshot: List<com.ferlagod.mispodcast.data.local.entities.QueueItemEntity>? = null,
+        /** Episodios quitados de Novedades con «Limpiar», para devolverlos. */
+        internal val newReleaseIds: List<String>? = null
+    ) {
+        /** Acción sobre muchos episodios a la vez (vaciar la cola, limpiar Novedades). */
+        val isBulk: Boolean get() = newReleaseIds != null || (queueSnapshot != null && snapshot == null)
+    }
 
     private val _undoableAction = MutableStateFlow<UndoableAction?>(null)
     val undoableAction: StateFlow<UndoableAction?> = _undoableAction.asStateFlow()
@@ -516,6 +521,7 @@ class PodcastViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             action.snapshot?.let { repository.restoreEpisodeUndoSnapshot(it) }
             action.queueSnapshot?.let { repository.restoreQueueSnapshot(it) }
+            action.newReleaseIds?.let { repository.restoreNewReleases(it) }
             syncWithNextcloud()
         }
     }
@@ -526,8 +532,15 @@ class PodcastViewModel @JvmOverloads constructor(
 
     fun clearAllNewReleases() {
         viewModelScope.launch {
-            repository.clearAllNewReleases()
+            val cleared = repository.clearAllNewReleases()
             syncWithNextcloud()
+            if (cleared.isNotEmpty()) {
+                _undoableAction.value = UndoableAction(
+                    id = System.nanoTime(),
+                    message = UiText.Plural(R.plurals.snackbar_new_releases_cleared, cleared.size, cleared.size),
+                    newReleaseIds = cleared
+                )
+            }
         }
     }
 

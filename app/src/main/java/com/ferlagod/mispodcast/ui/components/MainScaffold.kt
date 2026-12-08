@@ -134,7 +134,8 @@ fun MainScaffold(
             message = action.message.asString(context),
             actionLabel = undoLabel,
             withDismissAction = true,
-            duration = SnackbarDuration.Short
+            // Vaciar la cola o limpiar Novedades ya no piden confirmación: más margen para deshacer
+            duration = if (action.isBulk) SnackbarDuration.Long else SnackbarDuration.Short
         )
         if (result == SnackbarResult.ActionPerformed) {
             podcastViewModel.undoAction(action.id)

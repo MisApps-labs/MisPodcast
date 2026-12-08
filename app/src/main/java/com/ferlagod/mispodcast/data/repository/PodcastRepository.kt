@@ -661,8 +661,16 @@ class PodcastRepository(
         podcastDao.markAsPlayedAndRemoveFromQueue(episodeId)
     }
 
-    suspend fun clearAllNewReleases() = withContext(Dispatchers.IO) {
+    /** Limpia Novedades y devuelve los ids que se quitaron (para «Deshacer»). */
+    suspend fun clearAllNewReleases(): List<String> = withContext(Dispatchers.IO) {
+        val ids = podcastDao.getNewReleaseIds()
         podcastDao.clearAllNewReleasesDirect()
+        ids
+    }
+
+    suspend fun restoreNewReleases(episodeIds: List<String>) = withContext(Dispatchers.IO) {
+        // Por tandas: SQLite limita el número de parámetros de una consulta
+        episodeIds.chunked(500).forEach { podcastDao.restoreNewReleases(it) }
     }
 
     suspend fun clearNewReleases(episodeIds: List<String> = emptyList()) = withContext(Dispatchers.IO) {

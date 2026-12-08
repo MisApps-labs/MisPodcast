@@ -792,4 +792,8 @@
     <string name="player_finish_and_next">Finish and play next</string>
     <string name="sleep_quick_15">Sleep in 15 minutes</string>
     <string name="sleep_quick_add_15">15 more minutes</string>
+    <plurals name="snackbar_new_releases_cleared">
+        <item quantity="one">%d episode cleared from New Releases</item>
+        <item quantity="other">%d episodes cleared from New Releases</item>
+    </plurals>
 </resources>

@@ -171,7 +171,6 @@ fun NewReleasesScreen(
         ) {
         // Cabecera: título solo en su fila y acciones debajo, que pasan de línea si no caben
         item {
-            var showMarkAllConfirm by remember { mutableStateOf(false) }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -237,7 +236,8 @@ fun NewReleasesScreen(
                         }
 
                         AssistChip(
-                            onClick = { showMarkAllConfirm = true },
+                            // Sin confirmación: el aviso que aparece permite deshacerlo
+                            onClick = { podcastViewModel.clearAllNewReleases() },
                             label = { Text(stringResource(R.string.clear)) },
                             leadingIcon = {
                                 Icon(Icons.Filled.ClearAll, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -245,26 +245,6 @@ fun NewReleasesScreen(
                         )
                     }
                 }
-            }
-
-            if (showMarkAllConfirm) {
-                // Saca de Novedades todos los episodios (sin marcarlos como escuchados); no se puede deshacer
-                AlertDialog(
-                    onDismissRequest = { showMarkAllConfirm = false },
-                    title = { Text(stringResource(R.string.clear_new_releases_confirm_title)) },
-                    text = {
-                        Text(pluralStringResource(R.plurals.clear_new_releases_confirm_message, newReleases.size, newReleases.size))
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            showMarkAllConfirm = false
-                            podcastViewModel.clearAllNewReleases()
-                        }) { Text(stringResource(R.string.clear)) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showMarkAllConfirm = false }) { Text(stringResource(R.string.cancel)) }
-                    }
-                )
             }
         }
 

@@ -792,4 +792,8 @@
     <string name="player_finish_and_next">Beenden und nächste abspielen</string>
     <string name="sleep_quick_15">In 15 Minuten ausschalten</string>
     <string name="sleep_quick_add_15">15 Minuten mehr</string>
+    <plurals name="snackbar_new_releases_cleared">
+        <item quantity="one">%d Folge aus Neuheiten entfernt</item>
+        <item quantity="other">%d Folgen aus Neuheiten entfernt</item>
+    </plurals>
 </resources>

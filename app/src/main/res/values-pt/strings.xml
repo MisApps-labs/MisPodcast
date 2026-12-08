@@ -800,4 +800,9 @@
     <string name="player_finish_and_next">Terminar e passar ao próximo</string>
     <string name="sleep_quick_15">Desligar em 15 minutos</string>
     <string name="sleep_quick_add_15">Mais 15 minutos</string>
+    <plurals name="snackbar_new_releases_cleared">
+        <item quantity="one">%d episódio removido das Novidades</item>
+        <item quantity="many">%d episódios removidos das Novidades</item>
+        <item quantity="other">%d episódios removidos das Novidades</item>
+    </plurals>
 </resources>

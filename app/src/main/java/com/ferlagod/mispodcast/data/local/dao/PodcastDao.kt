@@ -523,6 +523,25 @@ interface PodcastDao {
     """)
     suspend fun clearAllNewReleasesDirect(): Int
 
+    /** Ids de todo lo que hay ahora en Novedades (sin límite), para poder deshacer el «Limpiar». */
+    @Query("""
+        SELECT e.id
+        FROM episodes e
+        INNER JOIN podcasts p ON e.podcastId = p.id
+        WHERE p.isSubscribed = 1
+          AND e.isPlayed = 0
+          AND e.isDismissedFromNewReleases = 0
+          AND (
+              p.isLocalFolder = 1
+              OR p.subscribedAt <= 0
+              OR e.pubDate >= p.subscribedAt
+          )
+    """)
+    suspend fun getNewReleaseIds(): List<String>
+
+    @Query("UPDATE episodes SET isDismissedFromNewReleases = 0 WHERE id IN (:episodeIds)")
+    suspend fun restoreNewReleases(episodeIds: List<String>)
+
     // ==========================================
     // FAVORITOS
     // ==========================================

@@ -180,7 +180,6 @@ fun QueueScreen(
     }
 
     var showSortMenu by remember { mutableStateOf(false) }
-    var showClearConfirm by remember { mutableStateOf(false) }
 
     val totalDurationMs = remember(queueItems) {
         queueItems.sumOf { it.episode.duration }
@@ -378,34 +377,14 @@ fun QueueScreen(
                         }
 
                         AssistChip(
-                            onClick = { showClearConfirm = true },
+                            // Sin confirmación: el aviso que aparece permite deshacerlo
+                            onClick = { podcastViewModel.clearQueue() },
                             label = { Text(stringResource(R.string.clear_queue_short)) },
                             leadingIcon = {
                                 Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
                             }
                         )
                     }
-                }
-
-                if (showClearConfirm) {
-                    // Vaciar la cola no se puede deshacer: se confirma, indicando cuántos episodios se quitan
-                    val removableCount = if (queueItems.any { it.isCurrentlyPlaying }) queueItems.size - 1 else queueItems.size
-                    AlertDialog(
-                        onDismissRequest = { showClearConfirm = false },
-                        title = { Text(stringResource(R.string.clear_queue_confirm_title)) },
-                        text = {
-                            Text(pluralStringResource(R.plurals.clear_queue_confirm_message, removableCount, removableCount))
-                        },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showClearConfirm = false
-                                podcastViewModel.clearQueue()
-                            }) { Text(stringResource(R.string.clear_queue_short)) }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showClearConfirm = false }) { Text(stringResource(R.string.cancel)) }
-                        }
-                    )
                 }
             }
         }
