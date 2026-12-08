@@ -18,6 +18,9 @@
 
 package com.ferlagod.mispodcast.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.gestures.detectTapGestures
 import com.ferlagod.mispodcast.ui.theme.AccentRed
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -198,6 +201,15 @@ fun FullPlayerSheet(
     var showBookmarksSheet by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showSleepQuickMenu by remember { mutableStateOf(false) }
+    // Doble toque en la portada: true = avanzar (mitad derecha), false = retroceder; con un contador
+    // para que dos dobles toques seguidos vuelvan a mostrar la señal
+    var doubleTapFeedback by remember { mutableStateOf<Pair<Boolean, Int>?>(null) }
+    LaunchedEffect(doubleTapFeedback) {
+        if (doubleTapFeedback != null) {
+            kotlinx.coroutines.delay(650)
+            doubleTapFeedback = null
+        }
+    }
     // Última velocidad distinta de 1.0x, para alternar con una pulsación larga
     var lastCustomSpeed by rememberSaveable { mutableFloatStateOf(1.5f) }
     if (playbackSpeed != 1.0f) lastCustomSpeed = playbackSpeed
@@ -453,6 +465,16 @@ fun FullPlayerSheet(
                                 .size(artworkSize)
                                 .scale(artworkScale)
                                 .offset { IntOffset(animatedSwipeOffsetX.roundToInt(), 0) }
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onDoubleTap = { tap ->
+                                            val forward = tap.x >= size.width / 2f
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            if (forward) playerViewModel.seekForward() else playerViewModel.seekBack()
+                                            doubleTapFeedback = forward to ((doubleTapFeedback?.second ?: 0) + 1)
+                                        }
+                                    )
+                                }
                                 .draggable(
                                     orientation = Orientation.Horizontal,
                                     state = rememberDraggableState { delta ->
@@ -516,6 +538,38 @@ fun FullPlayerSheet(
                                         modifier = Modifier.fillMaxSize(),
                                         iconSize = 80.dp
                                     )
+                                }
+                            }
+                            // Señal del doble toque: media portada iluminada con los segundos saltados
+                            val feedback = doubleTapFeedback
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = feedback != null,
+                                enter = androidx.compose.animation.fadeIn(tween(90)),
+                                exit = androidx.compose.animation.fadeOut(tween(250)),
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                val forward = (feedback ?: doubleTapFeedback)?.first ?: true
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(24.dp)),
+                                    contentAlignment = if (forward) Alignment.CenterEnd else Alignment.CenterStart
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .fillMaxWidth(0.5f)
+                                            .background(Color.Black.copy(alpha = 0.35f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        val seconds = if (forward) userSettings.skipForwardSeconds else userSettings.skipBackwardSeconds
+                                        Text(
+                                            text = (if (forward) "+" else "−") + seconds + " s",
+                                            color = Color.White,
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
                         }
