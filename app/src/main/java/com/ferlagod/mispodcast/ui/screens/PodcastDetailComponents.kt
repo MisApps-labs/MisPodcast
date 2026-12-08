@@ -169,6 +169,7 @@ import java.util.Locale
 internal fun LazyListScope.episodesListContent(
     podcast: PodcastEntity,
     sortedEpisodes: List<EpisodeEntity>,
+    allEpisodes: List<EpisodeEntity>,
     totalEpisodeCount: Int,
     episodeFilter: EpisodeFilter,
     onFilterChange: (EpisodeFilter) -> Unit,
@@ -229,12 +230,64 @@ internal fun LazyListScope.episodesListContent(
         }
     }
 
+    // Arranque rápido: seguir con el empezado (o el último publicado) y, para series, el primero sin escuchar
+    val inProgress = allEpisodes.firstOrNull { !it.isPlayed && it.currentPositionMs > 0L }
+    val unplayedByDate = allEpisodes.filter { !it.isPlayed }.sortedBy { it.pubDate }
+    val latestUnplayed = unplayedByDate.lastOrNull()
+    val oldestUnplayed = unplayedByDate.firstOrNull()
+    val primaryEpisode = inProgress ?: latestUnplayed
+    if (primaryEpisode != null) {
+        item(key = "quick_play") {
+            val playQuick: (EpisodeEntity) -> Unit = { ep ->
+                playerViewModel.playEpisode(ep, podcast.title, podcast.artworkUrl)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = { playQuick(primaryEpisode) },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(if (inProgress != null) R.string.podcast_continue else R.string.podcast_play_latest),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (oldestUnplayed != null && oldestUnplayed.id != primaryEpisode.id) {
+                    OutlinedButton(
+                        onClick = { playQuick(oldestUnplayed) },
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.podcast_play_first_unplayed),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     if (totalEpisodeCount > 0) {
-        item {
+        // Fijos arriba al desplazar: cambiar de filtro sin volver a subir
+        stickyHeader(key = "episode_filters") {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(bottom = 4.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(vertical = 4.dp)
             ) {
                 items(EpisodeFilter.entries) { filter ->
                     FilterChip(
@@ -430,7 +483,7 @@ internal fun PodcastHeaderSection(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(295.dp),
+                .height(210.dp),
             contentAlignment = Alignment.Center
         ) {
             // Fondo con portada desenfocada a todo el ancho
@@ -467,8 +520,8 @@ internal fun PodcastHeaderSection(
                 elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
                 border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.32f)),
                 modifier = Modifier
-                    .padding(top = 16.dp)
-                    .size(175.dp)
+                    .padding(top = 12.dp)
+                    .size(130.dp)
                     .aspectRatio(1f)
             ) {
                 if (podcast.artworkUrl.isNotBlank()) {
@@ -495,7 +548,7 @@ internal fun PodcastHeaderSection(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // Categoría o etiqueta de Carpeta Local
         val categoryLabel = when {

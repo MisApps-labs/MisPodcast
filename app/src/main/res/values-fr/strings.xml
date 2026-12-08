@@ -834,4 +834,7 @@
     <string name="new_releases_check_now">Vérifier maintenant</string>
     <string name="new_releases_checking">Vérification…</string>
     <string name="new_releases_see_podcasts">Voir vos podcasts</string>
+    <string name="podcast_continue">Reprendre</string>
+    <string name="podcast_play_latest">Lire le dernier</string>
+    <string name="podcast_play_first_unplayed">Premier non écouté</string>
 </resources>

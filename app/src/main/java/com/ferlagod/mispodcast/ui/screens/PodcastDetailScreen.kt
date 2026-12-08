@@ -560,6 +560,7 @@ fun PodcastDetailScreen(
                                     episodesListContent(
                                         podcast = podcast,
                                         sortedEpisodes = filteredEpisodes,
+                                    allEpisodes = sortedEpisodes,
                                         totalEpisodeCount = sortedEpisodes.size,
                                         episodeFilter = episodeFilter,
                                         onFilterChange = { episodeFilter = it },
@@ -619,6 +620,7 @@ fun PodcastDetailScreen(
                                 episodesListContent(
                                     podcast = podcast,
                                     sortedEpisodes = filteredEpisodes,
+                                    allEpisodes = sortedEpisodes,
                                     totalEpisodeCount = sortedEpisodes.size,
                                     episodeFilter = episodeFilter,
                                     onFilterChange = { episodeFilter = it },
