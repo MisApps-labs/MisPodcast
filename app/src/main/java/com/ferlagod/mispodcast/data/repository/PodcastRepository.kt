@@ -611,6 +611,11 @@ class PodcastRepository(
 
     fun getEpisodeFlow(episodeId: String): Flow<EpisodeEntity?> = podcastDao.getEpisodeFlow(episodeId)
 
+    fun getDownloadedEpisodes(): Flow<List<EpisodeWithPodcast>> = podcastDao.getDownloadedEpisodesFlow()
+
+    fun getEpisodesWithPodcast(episodeIds: List<String>): Flow<List<EpisodeWithPodcast>> =
+        podcastDao.getEpisodesWithPodcastFlow(episodeIds.take(500))
+
     suspend fun getEpisodeById(episodeId: String): EpisodeEntity? = withContext(Dispatchers.IO) {
         podcastDao.getEpisodeById(episodeId)
     }

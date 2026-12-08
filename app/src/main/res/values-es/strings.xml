@@ -807,4 +807,24 @@
         <item quantity="many">%d episodios quitados de Novedades</item>
         <item quantity="other">%d episodios quitados de Novedades</item>
     </plurals>
+    <string name="menu_downloads">Descargas</string>
+    <string name="filter_played">Escuchados</string>
+    <string name="downloads_in_progress">Descargando</string>
+    <string name="downloads_empty">No hay episodios descargados</string>
+    <string name="downloads_empty_hint">Descarga episodios para escucharlos sin conexión. Aparecerán aquí.</string>
+    <plurals name="downloads_summary">
+        <item quantity="one">%1$d episodio · %2$s</item>
+        <item quantity="many">%1$d episodios · %2$s</item>
+        <item quantity="other">%1$d episodios · %2$s</item>
+    </plurals>
+    <plurals name="downloads_delete_shown">
+        <item quantity="one">Eliminar %d descarga</item>
+        <item quantity="many">Eliminar estas %d descargas</item>
+        <item quantity="other">Eliminar estas %d descargas</item>
+    </plurals>
+    <plurals name="downloads_delete_confirm_title">
+        <item quantity="one">¿Eliminar %d descarga?</item>
+        <item quantity="many">¿Eliminar %d descargas?</item>
+        <item quantity="other">¿Eliminar %d descargas?</item>
+    </plurals>
 </resources>

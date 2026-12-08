@@ -499,6 +499,23 @@ interface PodcastDao {
     """)
     suspend fun getDownloadedEpisodesList(): List<EpisodeWithPodcast>
 
+    @Query("""
+        SELECT e.*, p.title AS podcastTitle, p.artworkUrl AS podcastArtworkUrl, p.feedUrl AS podcastFeedUrl
+        FROM episodes e
+        INNER JOIN podcasts p ON e.podcastId = p.id
+        WHERE e.isDownloaded = 1
+        ORDER BY e.pubDate DESC
+    """)
+    fun getDownloadedEpisodesFlow(): Flow<List<EpisodeWithPodcast>>
+
+    @Query("""
+        SELECT e.*, p.title AS podcastTitle, p.artworkUrl AS podcastArtworkUrl, p.feedUrl AS podcastFeedUrl
+        FROM episodes e
+        INNER JOIN podcasts p ON e.podcastId = p.id
+        WHERE e.id IN (:episodeIds)
+    """)
+    fun getEpisodesWithPodcastFlow(episodeIds: List<String>): Flow<List<EpisodeWithPodcast>>
+
     /**
      * Limpia la pestaña Novedades: sus episodios dejan de aparecer en ella, sin más.
      * No se marcan como escuchados ni cambian su posición ni la cola: siguen disponibles,

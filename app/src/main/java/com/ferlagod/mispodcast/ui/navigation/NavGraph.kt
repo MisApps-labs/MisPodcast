@@ -196,6 +196,17 @@ fun NavGraph(
             )
         }
 
+        composable(Screen.Downloads.route) {
+            com.ferlagod.mispodcast.ui.screens.DownloadsScreen(
+                podcastViewModel = podcastViewModel,
+                playerViewModel = playerViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onPodcastClick = { podcastId, feedUrl ->
+                    navController.navigate(Screen.PodcastDetail.createRoute(podcastId, feedUrl))
+                }
+            )
+        }
+
         composable(Screen.Stats.route) {
             StatsScreen(
                 onNavigateBack = { navController.popBackStack() }

@@ -805,4 +805,24 @@
         <item quantity="many">%d épisodes retirés des Nouveautés</item>
         <item quantity="other">%d épisodes retirés des Nouveautés</item>
     </plurals>
+    <string name="menu_downloads">Téléchargements</string>
+    <string name="filter_played">Écoutés</string>
+    <string name="downloads_in_progress">Téléchargement en cours</string>
+    <string name="downloads_empty">Aucun épisode téléchargé</string>
+    <string name="downloads_empty_hint">Téléchargez des épisodes pour les écouter hors connexion. Ils apparaîtront ici.</string>
+    <plurals name="downloads_summary">
+        <item quantity="one">%1$d épisode · %2$s</item>
+        <item quantity="many">%1$d épisodes · %2$s</item>
+        <item quantity="other">%1$d épisodes · %2$s</item>
+    </plurals>
+    <plurals name="downloads_delete_shown">
+        <item quantity="one">Supprimer %d téléchargement</item>
+        <item quantity="many">Supprimer ces %d téléchargements</item>
+        <item quantity="other">Supprimer ces %d téléchargements</item>
+    </plurals>
+    <plurals name="downloads_delete_confirm_title">
+        <item quantity="one">Supprimer %d téléchargement ?</item>
+        <item quantity="many">Supprimer %d téléchargements ?</item>
+        <item quantity="other">Supprimer %d téléchargements ?</item>
+    </plurals>
 </resources>

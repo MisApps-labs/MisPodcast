@@ -54,6 +54,8 @@ import com.ferlagod.mispodcast.data.local.model.SubscriptionSortOption
 import com.ferlagod.mispodcast.data.mapper.PodcastLanguageMapper
 import com.ferlagod.mispodcast.data.preferences.UserPreferencesManager
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -87,6 +89,50 @@ class PodcastViewModel @JvmOverloads constructor(
     /** Cancela la descarga en curso o en espera de un episodio. */
     fun cancelDownload(episodeId: String) {
         downloadManager.cancelDownload(episodeId)
+    }
+
+    /** Episodios descargados, con el espacio que ocupan (pantalla Descargas). */
+    val downloadedEpisodes: StateFlow<List<EpisodeWithPodcast>> = repository.getDownloadedEpisodes()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val downloadedBytes: StateFlow<Long> = repository.getDownloadedEpisodes()
+        .map { list ->
+            list.sumOf { item ->
+                item.episode.fileSizeBytes.takeIf { it > 0L }
+                    ?: item.episode.localFilePath?.let { java.io.File(it).length() } ?: 0L
+            }
+        }
+        .flowOn(kotlinx.coroutines.Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+
+    /** Descargas en espera o en curso, con su episodio y progreso. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val activeDownloads: StateFlow<List<Pair<EpisodeWithPodcast, EpisodeDownloadState>>> = downloadStates
+        .map { states ->
+            states.filterValues {
+                it.status == com.ferlagod.mispodcast.data.download.DownloadStatus.DOWNLOADING ||
+                    it.status == com.ferlagod.mispodcast.data.download.DownloadStatus.QUEUED
+            }.keys.sorted()
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { ids ->
+            if (ids.isEmpty()) kotlinx.coroutines.flow.flowOf(emptyList()) else repository.getEpisodesWithPodcast(ids)
+        }
+        .combine(downloadStates) { episodes, states ->
+            episodes.mapNotNull { item -> states[item.episode.id]?.let { item to it } }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Borra varias descargas de una vez (los episodios siguen disponibles en streaming). */
+    fun deleteDownloads(episodeIds: Collection<String>) {
+        viewModelScope.launch {
+            val dao = database.podcastDao()
+            episodeIds.forEach { id ->
+                dao.getEpisodeById(id)?.let {
+                    com.ferlagod.mispodcast.data.download.DownloadCleaner.deleteDownload(getApplication(), dao, it)
+                }
+            }
+        }
     }
 
     /** Elimina el archivo descargado de un episodio; sigue disponible en streaming. */

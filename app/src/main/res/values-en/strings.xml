@@ -796,4 +796,21 @@
         <item quantity="one">%d episode cleared from New Releases</item>
         <item quantity="other">%d episodes cleared from New Releases</item>
     </plurals>
+    <string name="menu_downloads">Downloads</string>
+    <string name="filter_played">Played</string>
+    <string name="downloads_in_progress">Downloading</string>
+    <string name="downloads_empty">No downloaded episodes</string>
+    <string name="downloads_empty_hint">Download episodes to listen offline. They will show up here.</string>
+    <plurals name="downloads_summary">
+        <item quantity="one">%1$d episode · %2$s</item>
+        <item quantity="other">%1$d episodes · %2$s</item>
+    </plurals>
+    <plurals name="downloads_delete_shown">
+        <item quantity="one">Delete %d download</item>
+        <item quantity="other">Delete these %d downloads</item>
+    </plurals>
+    <plurals name="downloads_delete_confirm_title">
+        <item quantity="one">Delete %d download?</item>
+        <item quantity="other">Delete %d downloads?</item>
+    </plurals>
 </resources>

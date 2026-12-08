@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
@@ -92,6 +93,12 @@ sealed class Screen(
         selectedIcon = Icons.Filled.Favorite
     )
 
+    data object Downloads : Screen(
+        route = "downloads",
+        titleRes = R.string.menu_downloads,
+        selectedIcon = Icons.Filled.DownloadDone
+    )
+
     data object Stats : Screen(
         route = "stats",
         titleRes = R.string.menu_stats,
@@ -156,6 +163,7 @@ val moreMenuItems: List<MoreMenuItem>
     get() = listOf(
         MoreMenuItem("Historial", R.string.menu_history, Icons.Filled.History, Screen.History.route),
         MoreMenuItem("Episodios favoritos", R.string.menu_favorites, Icons.Filled.Favorite, Screen.Favorites.route),
+        MoreMenuItem("Descargas", R.string.menu_downloads, Icons.Filled.DownloadDone, Screen.Downloads.route),
         MoreMenuItem("Estadísticas", R.string.menu_stats, Icons.Filled.BarChart, Screen.Stats.route),
         MoreMenuItem("Añadir podcast", R.string.menu_add_podcast, Icons.Filled.AddCircle, Screen.AddPodcast.route),
         MoreMenuItem("Ajustes", R.string.menu_settings, Icons.Filled.Settings, Screen.Settings.route),
