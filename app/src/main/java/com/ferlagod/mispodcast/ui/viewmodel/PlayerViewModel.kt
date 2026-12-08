@@ -517,11 +517,22 @@ class PlayerViewModel @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Posición desde la que saltar. Tras abrir la app, el episodio restaurado aún no está cargado
+     * en el reproductor (que marca 0): entonces se parte de la posición guardada que se muestra.
+     */
+    private fun seekBasePositionMs(controller: MediaController): Long {
+        val loaded = controller.currentMediaItem?.mediaId == _currentEpisode.value?.id &&
+            (controller.playbackState != Player.STATE_IDLE || controller.currentPosition > 0L)
+        return if (loaded) controller.currentPosition else _currentPositionMs.value
+    }
+
     fun seekForward(seconds: Int? = null) {
         val controller = mediaController ?: return
         val sec = seconds ?: userSettings.value.skipForwardSeconds
-        val maxDuration = if (controller.duration > 0) controller.duration else Long.MAX_VALUE
-        val newPos = min(maxDuration, controller.currentPosition + (sec * 1000L))
+        val knownDuration = controller.knownDurationMs().takeIf { it > 0L } ?: (_currentEpisode.value?.duration ?: 0L)
+        val maxDuration = if (knownDuration > 0L) knownDuration else Long.MAX_VALUE
+        val newPos = min(maxDuration, seekBasePositionMs(controller) + (sec * 1000L))
         controller.seekTo(newPos)
         _currentPositionMs.value = newPos
         val durationMs = controller.knownDurationMs()
@@ -536,7 +547,7 @@ class PlayerViewModel @JvmOverloads constructor(
     fun seekBack(seconds: Int? = null) {
         val controller = mediaController ?: return
         val sec = seconds ?: userSettings.value.skipBackwardSeconds
-        val newPos = max(0L, controller.currentPosition - (sec * 1000L))
+        val newPos = max(0L, seekBasePositionMs(controller) - (sec * 1000L))
         controller.seekTo(newPos)
         _currentPositionMs.value = newPos
         val durationMs = controller.knownDurationMs()
