@@ -573,7 +573,8 @@ class NextcloudSyncManager(
         episodeSortOrder = episodeSortOrder,
         autoEnqueueRule = autoEnqueueRule,
         newEpisodeNotifications = newEpisodeNotifications,
-        autoDeleteRule = autoDeleteRule
+        autoDeleteRule = autoDeleteRule,
+        customSkipSilence = NextcloudPodcastSettings.encodeSkipSilence(customSkipSilence)
     )
 
     private fun BookmarkEntity.fingerprint() = "$positionMs|$note"
@@ -663,12 +664,16 @@ class NextcloudSyncManager(
                 }
 
                 // Ajustes por podcast: se aplican los remotos si aquí no se han cambiado desde la última sincronización
-                val remoteSettings = sub.settings
-                if (remoteIsV3 && remoteSettings != null && sub.isSubscribed) {
+                val rawRemoteSettings = sub.settings
+                if (remoteIsV3 && rawRemoteSettings != null && sub.isSubscribed) {
                     val podcast = dao.getPodcastByIdOrFeedUrl(sub.feedUrl, sub.feedUrl)
                     if (podcast != null && podcast.isSubscribed && !podcast.isLocalFolder) {
                         val localSettings = podcast.toSyncSettings()
+                        // Un remoto o una base de una versión anterior no traen el recorte de silencios:
+                        // se comparan como si coincidiera con el local, para no borrarlo
+                        val remoteSettings = rawRemoteSettings.withSkipSilenceFallback(localSettings)
                         val baseSettings = base?.podcastSettings?.get(podcast.feedUrl)
+                            ?.withSkipSilenceFallback(localSettings)
                         val localUnchanged = if (baseSettings != null) {
                             localSettings == baseSettings
                         } else {
@@ -686,6 +691,7 @@ class NextcloudSyncManager(
                                 newEpisodeNotifications = remoteSettings.newEpisodeNotifications,
                                 autoDeleteRule = remoteSettings.autoDeleteRule
                             )
+                            dao.setPodcastSkipSilence(podcast.id, remoteSettings.skipSilenceOverride())
                         }
                     }
                 }

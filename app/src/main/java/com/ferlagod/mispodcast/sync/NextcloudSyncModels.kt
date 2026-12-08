@@ -97,13 +97,43 @@ data class NextcloudPodcastSettings(
     @SerialName("episodeSortOrder") val episodeSortOrder: String = "NEWEST_FIRST",
     @SerialName("autoEnqueueRule") val autoEnqueueRule: String = "DEFAULT",
     @SerialName("newEpisodeNotifications") val newEpisodeNotifications: Boolean = true,
-    @SerialName("autoDeleteRule") val autoDeleteRule: String = "DEFAULT"
+    @SerialName("autoDeleteRule") val autoDeleteRule: String = "DEFAULT",
+    /**
+     * Recortar silencios en este podcast: [SKIP_SILENCE_ON], [SKIP_SILENCE_OFF] o [SKIP_SILENCE_GLOBAL].
+     * `null` significa que quien escribió no conoce el ajuste (versión anterior de la app): se
+     * conserva el valor local en lugar de tomarlo como «global» y borrar la elección del usuario.
+     */
+    @SerialName("customSkipSilence") val customSkipSilence: String? = null
 ) {
     /** Ajustes que nadie ha tocado (los de una suscripción recién creada). */
     fun isUntouched(): Boolean = customSpeed == null && skipIntroSeconds == 0 && skipEndingSeconds == 0 &&
         autoDownloadEnabled == null && episodeSortOrder == "NEWEST_FIRST" &&
         (autoEnqueueRule == "DEFAULT" || autoEnqueueRule == "DISABLED") &&
-        newEpisodeNotifications && autoDeleteRule == "DEFAULT"
+        newEpisodeNotifications && autoDeleteRule == "DEFAULT" &&
+        (customSkipSilence == null || customSkipSilence == SKIP_SILENCE_GLOBAL)
+
+    /** Si el remitente no conocía el recorte de silencios, toma el de [other] (el local). */
+    fun withSkipSilenceFallback(other: NextcloudPodcastSettings): NextcloudPodcastSettings =
+        if (customSkipSilence == null) copy(customSkipSilence = other.customSkipSilence) else this
+
+    /** Valor para Room: null = usa el ajuste global. */
+    fun skipSilenceOverride(): Boolean? = when (customSkipSilence) {
+        SKIP_SILENCE_ON -> true
+        SKIP_SILENCE_OFF -> false
+        else -> null
+    }
+
+    companion object {
+        const val SKIP_SILENCE_ON = "ON"
+        const val SKIP_SILENCE_OFF = "OFF"
+        const val SKIP_SILENCE_GLOBAL = "GLOBAL"
+
+        fun encodeSkipSilence(value: Boolean?): String = when (value) {
+            true -> SKIP_SILENCE_ON
+            false -> SKIP_SILENCE_OFF
+            null -> SKIP_SILENCE_GLOBAL
+        }
+    }
 }
 
 @Serializable
