@@ -129,6 +129,42 @@ object DownloadCleaner {
     }
 
     /**
+     * Comprueba que siguen existiendo los archivos de los episodios marcados como descargados. Si
+     * alguien vació el almacenamiento de la app, el episodio quedaba «descargado» pero sin audio:
+     * no se podía reproducir ni volver a descargar. Se marca como no descargado (vuelve a sonar en
+     * streaming). Si falta la carpeta entera (almacenamiento externo no montado) no se toca nada,
+     * para no perder descargas que volverán a estar disponibles.
+     *
+     * @return número de episodios corregidos.
+     */
+    suspend fun verifyDownloadedFiles(
+        context: Context,
+        dao: PodcastDao,
+        onMarkedRemoved: (episodeId: String) -> Unit
+    ): Int = withContext(Dispatchers.IO) {
+        var fixed = 0
+        try {
+            for (item in dao.getDownloadedEpisodesList()) {
+                val episode = item.episode
+                val path = episode.localFilePath
+                if (!isAppManagedFile(context, path)) continue
+                val file = File(path!!)
+                val dirAvailable = file.parentFile?.isDirectory == true
+                if (dirAvailable && (!file.isFile || file.length() == 0L)) {
+                    dao.updateDownloadStatus(episodeId = episode.id, isDownloaded = false, localPath = null)
+                    onMarkedRemoved(episode.id)
+                    fixed++
+                }
+            }
+            if (fixed > 0) Log.i(TAG, "Descargas sin archivo marcadas como no descargadas: $fixed")
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Log.w(TAG, "Error comprobando descargas: ${e.message}")
+        }
+        fixed
+    }
+
+    /**
      * Limpia archivos temporales (.tmp) huérfanos dejados por descargas canceladas o fallidas.
      */
     suspend fun cleanupOrphanTempFiles(context: Context, maxAgeMs: Long = 24 * 60 * 60 * 1000L) =

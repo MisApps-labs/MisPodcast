@@ -86,6 +86,7 @@ class EpisodeDownloadManager private constructor(
     init {
         scope.launch {
             DownloadCleaner.cleanupOrphanTempFiles(context)
+            DownloadCleaner.verifyDownloadedFiles(context, podcastDao, ::markAsRemoved)
         }
     }
 
