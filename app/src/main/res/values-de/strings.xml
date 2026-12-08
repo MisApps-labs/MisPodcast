@@ -644,7 +644,7 @@
     <string name="snackbar_removed_from_queue">Aus der Warteschlange entfernt</string>
     <string name="snackbar_marked_played_removed">Als gehört markiert und aus der Warteschlange entfernt</string>
     <string name="cd_new_episodes_count">%1$d neue Folgen</string>
-    <string name="playback_error_network">Die Folge konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="playback_error_network">Keine Verbindung. Die Folge läuft automatisch weiter, sobald das Netz zurück ist.</string>
     <string name="playback_error_unavailable">Diese Folge ist auf dem Server des Podcasts nicht mehr verfügbar.</string>
     <string name="playback_error_unsupported">Das Audioformat dieser Folge wird auf diesem Gerät nicht unterstützt.</string>
     <string name="playback_error_generic">Die Folge konnte nicht abgespielt werden.</string>

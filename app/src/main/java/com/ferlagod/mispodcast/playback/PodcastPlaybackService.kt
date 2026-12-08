@@ -114,6 +114,7 @@ class PodcastPlaybackService : MediaLibraryService() {
     /** Episodio terminado al saltar más allá de su final: cuenta como completado al cambiar. */
     private var skippedPastEndEpisodeId: String? = null
     private lateinit var streamPreloader: StreamPreloader
+    private lateinit var networkRecovery: PlaybackNetworkRecovery
     /** «Descargar solo con Wi-Fi»: también limita la precarga de la cola. */
     @Volatile private var preloadOnlyOnUnmetered = true
 
@@ -351,6 +352,7 @@ class PodcastPlaybackService : MediaLibraryService() {
             .build()
 
         audioEffectsManager.attachAudioSession(player.audioSessionId)
+        networkRecovery = PlaybackNetworkRecovery(this, player, serviceScope)
         playbackController.forwardPastEndHandler = { target -> advanceIfSkipReachesEnd(target) }
 
         player.addListener(object : Player.Listener {
@@ -360,6 +362,7 @@ class PodcastPlaybackService : MediaLibraryService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 sleepTimerManager.setPlaybackActive(isPlaying)
+                if (isPlaying) networkRecovery.onPlaybackRecovered()
                 if (!isPlaying) {
                     progressTracker.saveCurrentPlaybackPosition(
                         player = player,
@@ -395,8 +398,14 @@ class PodcastPlaybackService : MediaLibraryService() {
                 }
             }
 
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                // Si el usuario pausa mientras se espera a la red, no reanudar por nuestra cuenta
+                if (!playWhenReady) networkRecovery.reset()
+            }
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 val previousEpisodeId = currentPlayingEpisodeId
+                networkRecovery.reset()
                 val previousPodcastId = currentPodcastId
 
                 if (mediaItem != null) {
@@ -420,6 +429,8 @@ class PodcastPlaybackService : MediaLibraryService() {
                     }
 
                     currentPlayingEpisodeId = newEpisodeId
+                    // Solo importa el reintento del episodio en curso: el conjunto no crece sin límite
+                    originalUrlRetried.retainAll(setOf(newEpisodeId))
                     currentPodcastId = newPodcastId
                     currentPodcastTitle = newPodcastTitle
                     progressTracker.resetRecordedPosition()
@@ -492,7 +503,9 @@ class PodcastPlaybackService : MediaLibraryService() {
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                retryWithOriginalUrlIfCleaned(error)
+                if (!retryWithOriginalUrlIfCleaned(error)) {
+                    networkRecovery.onPlayerError(error)
+                }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -971,18 +984,18 @@ class PodcastPlaybackService : MediaLibraryService() {
      * se reintenta una vez con la URL original del feed, en la misma posición. Así quitar rastreadores
      * nunca puede dejar sin reproducir un episodio que sí funcionaría sin limpiar.
      */
-    private fun retryWithOriginalUrlIfCleaned(error: androidx.media3.common.PlaybackException) {
+    private fun retryWithOriginalUrlIfCleaned(error: androidx.media3.common.PlaybackException): Boolean {
         val retryableCodes = setOf(
             androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
             androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
             androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
             androidx.media3.common.PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
         )
-        if (error.errorCode !in retryableCodes) return
-        val item = player.currentMediaItem ?: return
+        if (error.errorCode !in retryableCodes) return false
+        val item = player.currentMediaItem ?: return false
         val episodeId = item.mediaId
-        val usedUri = item.localConfiguration?.uri?.toString() ?: return
-        if (!usedUri.startsWith("http", ignoreCase = true) || episodeId in originalUrlRetried) return
+        val usedUri = item.localConfiguration?.uri?.toString() ?: return false
+        if (!usedUri.startsWith("http", ignoreCase = true) || episodeId in originalUrlRetried) return false
         val index = player.currentMediaItemIndex
         val positionMs = player.currentPosition
 
@@ -990,9 +1003,13 @@ class PodcastPlaybackService : MediaLibraryService() {
             val originalUrl = withContext(Dispatchers.IO) {
                 database.podcastDao().getEpisodeById(episodeId)?.audioUrl?.trim()
             }
-            if (originalUrl.isNullOrBlank() || originalUrl == usedUri) return@launch
             // El reproductor pudo cambiar de episodio mientras se consultaba la base de datos
             if (player.currentMediaItem?.mediaId != episodeId) return@launch
+            if (originalUrl.isNullOrBlank() || originalUrl == usedUri) {
+                // La URL no estaba limpiada: puede ser un corte de red normal
+                networkRecovery.onPlayerError(error)
+                return@launch
+            }
             originalUrlRetried += episodeId
             android.util.Log.w(TAG, "Fallo con la URL limpia de $episodeId; reintentando con la original")
             player.replaceMediaItem(index, item.buildUpon().setUri(originalUrl).build())
@@ -1000,6 +1017,7 @@ class PodcastPlaybackService : MediaLibraryService() {
             player.prepare()
             player.play()
         }
+        return true
     }
 
     /** Clave de los botones publicados por última vez en la sesión (y, con ellos, en la notificación). */
@@ -1135,6 +1153,8 @@ class PodcastPlaybackService : MediaLibraryService() {
             podcastTitle = currentPodcastTitle ?: "Podcast"
         )
         progressTracker.stop()
+        sleepTimerManager.unregisterActions()
+        networkRecovery.release()
         streamPreloader.cancel()
         serviceScope.cancel()
         audioEffectsManager.release()

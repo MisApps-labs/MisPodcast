@@ -644,7 +644,7 @@
     <string name="snackbar_removed_from_queue">Removido da fila</string>
     <string name="snackbar_marked_played_removed">Marcado como ouvido e removido da fila</string>
     <string name="cd_new_episodes_count">%1$d novos episódios</string>
-    <string name="playback_error_network">Não foi possível carregar o episódio. Verifique a ligação e tente novamente.</string>
+    <string name="playback_error_network">Sem ligação. O episódio continuará sozinho quando a rede voltar.</string>
     <string name="playback_error_unavailable">Este episódio já não está disponível no servidor do podcast.</string>
     <string name="playback_error_unsupported">O formato de áudio deste episódio não é compatível com este dispositivo.</string>
     <string name="playback_error_generic">Não foi possível reproduzir o episódio.</string>

@@ -644,7 +644,7 @@
     <string name="snackbar_removed_from_queue">Retiré de la file d\'attente</string>
     <string name="snackbar_marked_played_removed">Marqué comme écouté et retiré de la file d\'attente</string>
     <string name="cd_new_episodes_count">%1$d nouveaux épisodes</string>
-    <string name="playback_error_network">Impossible de charger l\'épisode. Vérifiez votre connexion et réessayez.</string>
+    <string name="playback_error_network">Pas de connexion. L\'épisode reprendra tout seul au retour du réseau.</string>
     <string name="playback_error_unavailable">Cet épisode n\'est plus disponible sur le serveur du podcast.</string>
     <string name="playback_error_unsupported">Le format audio de cet épisode n\'est pas pris en charge sur cet appareil.</string>
     <string name="playback_error_generic">Impossible de lire l\'épisode.</string>

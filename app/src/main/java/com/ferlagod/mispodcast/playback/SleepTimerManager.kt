@@ -157,6 +157,17 @@ class SleepTimerManager(
     }
 
     /**
+     * Olvida las acciones del reproductor. El gestor vive toda la app y las acciones apuntan al
+     * servicio: sin esto, un servicio destruido seguía en memoria y el temporizador podía actuar
+     * sobre un reproductor ya liberado.
+     */
+    fun unregisterActions() {
+        onPauseAction = null
+        onVolumeAction = null
+        currentFadeVolume = 1f
+    }
+
+    /**
      * Informa de si el reproductor está sonando; con la reproducción en pausa la cuenta atrás se detiene.
      */
     fun setPlaybackActive(isPlaying: Boolean) {

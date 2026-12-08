@@ -273,6 +273,11 @@ class PlayerViewModel @JvmOverloads constructor(
         controller.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 _isPlaying.value = isPlaying
+                if (isPlaying) {
+                    // El servicio se recuperó solo (p. ej. volvió la red): retirar el aviso de error
+                    pendingPlaybackErrorJob?.cancel()
+                    _playbackError.value = null
+                }
                 if (!isPlaying) {
                     val activeController = mediaController
                     val ep = _currentEpisode.value
