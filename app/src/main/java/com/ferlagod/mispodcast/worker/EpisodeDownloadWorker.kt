@@ -26,7 +26,10 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
+import androidx.work.WorkInfo
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.work.workDataOf
 import kotlinx.coroutines.flow.first
 import com.ferlagod.mispodcast.R
@@ -68,7 +71,11 @@ class EpisodeDownloadWorker(
             .build()
     }
 
-    override suspend fun doWork(): Result {
+    // CoroutineWorker se ejecuta por defecto en Dispatchers.Default: la descarga lee la red de forma
+    // bloqueante y con varias a la vez acaparaba los hilos de cálculo de toda la app
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) { download() }
+
+    private suspend fun download(): Result {
         val episodeId = inputData.getString(KEY_EPISODE_ID) ?: return Result.failure()
         val audioUrl = inputData.getString(KEY_AUDIO_URL) ?: return Result.failure()
         val episodeTitle = inputData.getString(KEY_EPISODE_TITLE) ?: applicationContext.getString(R.string.episode_fallback)
@@ -132,6 +139,14 @@ class EpisodeDownloadWorker(
                 throw IOException("Error HTTP $code al descargar $audioUrl")
             }
 
+            // Wi-Fi de hotel o aeropuerto (portal cautivo): responde 200 con una página web. Sin esta
+            // comprobación se guardaba como .mp3 y el episodio quedaba «descargado» pero inservible
+            val responseType = response.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase()
+            if (responseType != null && responseType in NON_AUDIO_CONTENT_TYPES) {
+                response.close()
+                throw IOException("Respuesta $responseType en lugar de audio (¿portal cautivo?) para $audioUrl")
+            }
+
             val isPartialContent = response.code == 206
             val responseBody = response.body ?: throw IOException("Cuerpo de respuesta vacío para $audioUrl")
             val contentType = response.header("Content-Type")
@@ -155,6 +170,7 @@ class EpisodeDownloadWorker(
                     while (input.read(buffer).also { read = it } != -1) {
                         if (isStopped) {
                             output.flush()
+                            discardTempIfCancelledByUser(tempFile)
                             Log.w(TAG, "Descarga interrumpida/detenida por el sistema para: $episodeTitle. Se guardan $bytesCopied bytes.")
                             return Result.retry()
                         }
@@ -216,6 +232,7 @@ class EpisodeDownloadWorker(
         } catch (ioe: IOException) {
             Log.w(TAG, "Error de red/IO durante la descarga de $episodeTitle: ${ioe.message}. Se reintentará con Range.")
             if (isStopped) {
+                discardTempIfCancelledByUser(tempFile)
                 return Result.retry()
             }
             val outOfSpace = targetDir.usableSpace < MIN_FREE_SPACE_BYTES
@@ -265,6 +282,16 @@ class EpisodeDownloadWorker(
             }
         )
         NotificationHelper.notifyDownloadFailed(applicationContext, episodeId, episodeTitle, reasonText)
+    }
+
+    /**
+     * Si el usuario canceló la descarga, el temporal ya no sirve: se borra. Si la paró el sistema
+     * (sin red, batería…), se conserva para reanudar con `Range` en el siguiente intento.
+     */
+    private fun discardTempIfCancelledByUser(tempFile: File) {
+        if (stopReason == WorkInfo.STOP_REASON_CANCELLED_BY_APP && tempFile.exists()) {
+            tempFile.delete()
+        }
     }
 
     /** `false` cuando Android no permite el servicio en primer plano (app en segundo plano, Android 12+). */
@@ -323,6 +350,8 @@ class EpisodeDownloadWorker(
     companion object {
         private const val TAG = "EpisodeDownloadWorker"
         private val PERMANENT_HTTP_ERRORS = setOf(401, 403, 404, 410, 451)
+        /** Tipos que nunca son el audio de un episodio (portales cautivos, páginas de error). */
+        internal val NON_AUDIO_CONTENT_TYPES = setOf("text/html", "application/xhtml+xml")
         private const val MIN_FREE_SPACE_BYTES = 20L * 1024 * 1024
         private const val KEY_DOWNLOAD_NOTIFICATION_BASE = 8000
 
