@@ -172,6 +172,7 @@ class PodcastCheckWorker(
                                             lastModified = podcast.httpLastModified,
                                             lastUpdated = System.currentTimeMillis()
                                         )
+                                        if (podcast.lastFeedError != null) podcastDao.clearFeedError(podcast.id)
                                     }
 
                                     is FeedFetchResult.Success -> {
@@ -208,24 +209,23 @@ class PodcastCheckWorker(
                                             )
                                         }
 
-                                        // Actualizar metadatos, timestamp y cabeceras ETag / Last-Modified sobre
-                                        // la fila actual: el usuario pudo darse de baja o cambiar ajustes mientras tanto
-                                        val currentPodcast = podcastDao.getPodcastById(podcast.id) ?: return@withPermit
-                                        val updatedPodcast = currentPodcast.copy(
-                                            title = parsedFeed.title.ifBlank { podcast.title },
-                                            author = parsedFeed.author.ifBlank { podcast.author },
-                                            description = parsedFeed.description.ifBlank { podcast.description },
-                                            artworkUrl = parsedFeed.artworkUrl.ifBlank { podcast.artworkUrl },
-                                            httpEtag = result.etag ?: podcast.httpEtag,
-                                            httpLastModified = result.lastModified ?: podcast.httpLastModified,
-                                            lastUpdated = System.currentTimeMillis()
+                                        // Solo las columnas del feed: una lectura y reescritura de la fila entera
+                                        // podía pisar una baja o ajustes cambiados mientras se descargaba
+                                        podcastDao.updatePodcastFromFeed(
+                                            podcastId = podcast.id,
+                                            title = parsedFeed.title,
+                                            author = parsedFeed.author,
+                                            description = parsedFeed.description,
+                                            artworkUrl = parsedFeed.artworkUrl,
+                                            etag = result.etag,
+                                            lastModified = result.lastModified
                                         )
-                                        podcastDao.insertPodcast(updatedPodcast)
                                     }
                                 }
                             } catch (feedEx: Exception) {
                                 feedEx.rethrowIfCancellation()
                                 Log.w(TAG, "Error al comprobar feed de '${podcast.title}': ${feedEx.message}")
+                                podcastDao.recordFeedError(podcast.id, FeedErrorText.describe(feedEx))
                             }
                         }
                     }

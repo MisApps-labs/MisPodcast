@@ -142,6 +142,50 @@ interface PodcastDao {
         lastUpdated: Long = System.currentTimeMillis()
     ): Int
 
+    /**
+     * Guarda los metadatos de un feed recién descargado sin reescribir la fila entera: así no se
+     * pisan una baja ni ajustes del podcast cambiados mientras se descargaba. Los textos vacíos
+     * conservan el valor anterior y marca el feed como sano.
+     */
+    @Query("""
+        UPDATE podcasts
+        SET title = CASE WHEN :title = '' THEN title ELSE :title END,
+            author = CASE WHEN :author = '' THEN author ELSE :author END,
+            description = CASE WHEN :description = '' THEN description ELSE :description END,
+            artworkUrl = CASE WHEN :artworkUrl = '' THEN artworkUrl ELSE :artworkUrl END,
+            httpEtag = COALESCE(:etag, httpEtag),
+            httpLastModified = COALESCE(:lastModified, httpLastModified),
+            lastUpdated = :now,
+            lastFeedError = NULL,
+            feedErrorCount = 0
+        WHERE id = :podcastId
+    """)
+    suspend fun updatePodcastFromFeed(
+        podcastId: String,
+        title: String,
+        author: String,
+        description: String,
+        artworkUrl: String,
+        etag: String?,
+        lastModified: String?,
+        now: Long = System.currentTimeMillis()
+    ): Int
+
+    /** Registra un fallo al actualizar el feed (se acumulan hasta la próxima actualización correcta). */
+    @Query("""
+        UPDATE podcasts
+        SET lastFeedError = :error, lastFeedErrorAt = :now, feedErrorCount = feedErrorCount + 1
+        WHERE id = :podcastId
+    """)
+    suspend fun recordFeedError(podcastId: String, error: String, now: Long = System.currentTimeMillis()): Int
+
+    @Query("UPDATE podcasts SET lastFeedError = NULL, feedErrorCount = 0 WHERE id = :podcastId")
+    suspend fun clearFeedError(podcastId: String): Int
+
+    /** Podcasts suscritos cuyo feed ha fallado en la última actualización. */
+    @Query("SELECT * FROM podcasts WHERE isSubscribed = 1 AND isLocalFolder = 0 AND lastFeedError IS NOT NULL ORDER BY feedErrorCount DESC, title COLLATE NOCASE")
+    fun getPodcastsWithFeedErrorsFlow(): kotlinx.coroutines.flow.Flow<List<PodcastEntity>>
+
     @Query("""
         UPDATE podcasts 
         SET customSpeed = :customSpeed,

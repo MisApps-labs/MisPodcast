@@ -292,7 +292,9 @@ class PodcastRepository(
                 fundingUrl = parsedFeed.fundingUrl ?: currentPodcast.fundingUrl,
                 fundingText = parsedFeed.fundingText ?: currentPodcast.fundingText,
                 valueForValueInfo = parsedFeed.valueForValueInfo ?: currentPodcast.valueForValueInfo,
-                lastUpdated = System.currentTimeMillis()
+                lastUpdated = System.currentTimeMillis(),
+                lastFeedError = null,
+                feedErrorCount = 0
             )
             val episodeEntities = parsedFeed.episodes.map { it.toEpisodeEntity(podcast.id) }
 
@@ -319,6 +321,7 @@ class PodcastRepository(
             Result.success(Unit)
         } catch (e: Exception) {
             e.rethrowIfCancellation()
+            runCatching { podcastDao.recordFeedError(podcastId, com.ferlagod.mispodcast.worker.FeedErrorText.describe(e)) }
             Result.failure(e)
         }
     }
@@ -370,6 +373,7 @@ class PodcastRepository(
                 lastModified = podcast.httpLastModified,
                 lastUpdated = System.currentTimeMillis()
             )
+            if (podcast.lastFeedError != null) podcastDao.clearFeedError(podcast.id)
             return
         }
         val parsedFeed = result.feed
@@ -394,18 +398,15 @@ class PodcastRepository(
             )
         }
 
-        // Sobre la fila actual: el usuario pudo darse de baja o cambiar ajustes mientras tanto
-        val currentPodcast = podcastDao.getPodcastById(podcast.id) ?: return
-        podcastDao.insertPodcast(
-            currentPodcast.copy(
-                title = parsedFeed.title.ifBlank { podcast.title },
-                author = parsedFeed.author.ifBlank { podcast.author },
-                description = parsedFeed.description.ifBlank { podcast.description },
-                artworkUrl = parsedFeed.artworkUrl.ifBlank { podcast.artworkUrl },
-                httpEtag = result.etag ?: podcast.httpEtag,
-                httpLastModified = result.lastModified ?: podcast.httpLastModified,
-                lastUpdated = System.currentTimeMillis()
-            )
+        // Solo las columnas del feed: el usuario pudo darse de baja o cambiar ajustes mientras tanto
+        podcastDao.updatePodcastFromFeed(
+            podcastId = podcast.id,
+            title = parsedFeed.title,
+            author = parsedFeed.author,
+            description = parsedFeed.description,
+            artworkUrl = parsedFeed.artworkUrl,
+            etag = result.etag,
+            lastModified = result.lastModified
         )
     }
 
@@ -468,6 +469,7 @@ class PodcastRepository(
                             } catch (e: Exception) {
                                 e.rethrowIfCancellation()
                                 android.util.Log.w("PodcastRepository", "Error al actualizar feed '${podcast.title}': ${e.message}")
+                                podcastDao.recordFeedError(podcast.id, com.ferlagod.mispodcast.worker.FeedErrorText.describe(e))
                                 failed += podcast.title
                             }
                         }
