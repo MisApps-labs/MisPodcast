@@ -475,6 +475,23 @@ class PodcastViewModel @JvmOverloads constructor(
     fun swipeToggleQueue(episodeId: String, inQueue: Boolean) =
         if (inQueue) swipeRemoveFromQueue(episodeId) else swipeAddToQueue(episodeId)
 
+    /** Deslizar largo a la derecha: reproducir a continuación (se deshace devolviendo la cola entera). */
+    fun swipePlayNext(episodeId: String) {
+        viewModelScope.launch {
+            // Deshacer: el episodio sale de la cola si no estaba y el resto recupera su orden
+            val episodeBefore = repository.captureEpisodeUndoSnapshot(episodeId)
+            val before = repository.captureQueueSnapshot()
+            repository.playEpisodeNext(episodeId)
+            syncWithNextcloud()
+            _undoableAction.value = UndoableAction(
+                id = System.nanoTime(),
+                message = UiText.Res(R.string.snackbar_play_next),
+                snapshot = episodeBefore,
+                queueSnapshot = before
+            )
+        }
+    }
+
     fun swipeTogglePlayed(episodeId: String, currentStatus: Boolean) =
         performUndoable(
             episodeId,

@@ -348,6 +348,9 @@ internal fun LazyListScope.episodesListContent(
                 onSwipeToQueue = {
                     podcastViewModel.swipeToggleQueue(episode.id, inQueue)
                 },
+                onSwipePlayNext = {
+                    podcastViewModel.swipePlayNext(episode.id)
+                },
                 onSwipeToComplete = {
                     podcastViewModel.swipeTogglePlayed(episode.id, episode.isPlayed)
                 }

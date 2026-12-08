@@ -685,6 +685,10 @@ class PodcastRepository(
         podcastDao.addEpisodeToQueueTop(episodeId)
     }
 
+    suspend fun playEpisodeNext(episodeId: String) = withContext(Dispatchers.IO) {
+        podcastDao.playEpisodeNext(episodeId)
+    }
+
     suspend fun setCurrentPlaybackInQueue(episodeId: String) = withContext(Dispatchers.IO) {
         podcastDao.setCurrentPlaybackInQueue(episodeId)
     }

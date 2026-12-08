@@ -69,6 +69,7 @@ val TextTertiaryDark = Color(0xFF48484A)
 val AccentGreen = Color(0xFF34C759)
 val AccentOrange = Color(0xFFFF9500)
 val AccentRed = Color(0xFFFF3B30)
+val AccentIndigo = Color(0xFF5856D6)
 
 /**
  * Paleta editorial para categorías y carátulas de respaldo.

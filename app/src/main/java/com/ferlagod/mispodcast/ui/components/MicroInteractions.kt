@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -100,6 +101,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ferlagod.mispodcast.R
 import com.ferlagod.mispodcast.ui.theme.AccentGreen
+import com.ferlagod.mispodcast.ui.theme.AccentIndigo
 import com.ferlagod.mispodcast.ui.theme.AccentRed
 import com.ferlagod.mispodcast.ui.theme.RoyalBlueLight
 import com.ferlagod.mispodcast.ui.theme.readableContentColor
@@ -321,15 +323,22 @@ fun AnimatedSubscribeButton(
 /** Fracción del ancho de la fila que hay que recorrer (y soltar) para ejecutar una acción de deslizar. */
 private const val SWIPE_ACTION_THRESHOLD = 0.4f
 
+/** Recorrido a partir del cual el deslizar a la derecha pasa a la acción «larga». */
+private const val SWIPE_LONG_ACTION_THRESHOLD = 0.72f
+
 /**
  * Contenedor de deslizar con «resorte»: la acción solo se ejecuta si el dedo se suelta tras
  * recorrer al menos [SWIPE_ACTION_THRESHOLD] del ancho. Si no, la fila vuelve a su sitio sin hacer
  * nada, también ante un gesto rápido y corto. Al cruzar el umbral vibra para avisar de que,
  * al soltar, se aplicará la acción.
  *
+ * Con [onLongSwipeStartToEnd], seguir deslizando a la derecha hasta [SWIPE_LONG_ACTION_THRESHOLD]
+ * cambia a una segunda acción (vibración más marcada); si se retrocede, vuelve la primera.
+ *
  * @param dismissOnAction true si la fila desaparece tras la acción (p. ej. quitar de la cola);
  *   false si debe volver a su sitio tras ejecutarla.
- * @param backgroundContent fondo según la dirección del gesto y si ya se ha cruzado el umbral.
+ * @param backgroundContent fondo según la dirección del gesto, si ya se ha cruzado el umbral y si
+ *   está activa la acción larga.
  */
 @Composable
 fun DeliberateSwipeBox(
@@ -337,13 +346,15 @@ fun DeliberateSwipeBox(
     onSwipeEndToStart: () -> Unit,
     modifier: Modifier = Modifier,
     dismissOnAction: Boolean = false,
-    backgroundContent: @Composable (direction: SwipeToDismissBoxValue, armed: Boolean) -> Unit,
+    onLongSwipeStartToEnd: (() -> Unit)? = null,
+    backgroundContent: @Composable (direction: SwipeToDismissBoxValue, armed: Boolean, long: Boolean) -> Unit,
     content: @Composable () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val currentStartToEnd by rememberUpdatedState(onSwipeStartToEnd)
     val currentEndToStart by rememberUpdatedState(onSwipeEndToStart)
+    val currentLongStartToEnd by rememberUpdatedState(onLongSwipeStartToEnd)
 
     // Estado no restaurable: una fila que vuelve a la lista (p. ej. tras «Deshacer») empieza en reposo
     val state = remember {
@@ -352,24 +363,35 @@ fun DeliberateSwipeBox(
     var widthPx by remember { mutableFloatStateOf(0f) }
     var fingerDown by remember { mutableStateOf(false) }
     var releasedArmed by remember { mutableStateOf(false) }
+    var releasedLong by remember { mutableStateOf(false) }
+    // requireOffset() falla mientras la fila aún no se ha medido
+    val offset by remember {
+        derivedStateOf { runCatching { state.requireOffset() }.getOrDefault(0f).let { if (it.isNaN()) 0f else it } }
+    }
     val armed by remember {
+        derivedStateOf { widthPx > 0f && abs(offset) >= widthPx * SWIPE_ACTION_THRESHOLD }
+    }
+    val long by remember {
         derivedStateOf {
-            // requireOffset() falla mientras la fila aún no se ha medido
-            val offset = runCatching { state.requireOffset() }.getOrDefault(0f)
-            widthPx > 0f && !offset.isNaN() && abs(offset) >= widthPx * SWIPE_ACTION_THRESHOLD
+            currentLongStartToEnd != null && widthPx > 0f && offset >= widthPx * SWIPE_LONG_ACTION_THRESHOLD
         }
     }
 
     LaunchedEffect(armed) {
         if (armed && fingerDown) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
     }
+    LaunchedEffect(long) {
+        if (long && fingerDown) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
 
     val onDismiss: (SwipeToDismissBoxValue) -> Unit = remember(state) {
         { direction ->
             if (releasedArmed) {
                 releasedArmed = false
+                val longAction = currentLongStartToEnd.takeIf { releasedLong }
+                releasedLong = false
                 when (direction) {
-                    SwipeToDismissBoxValue.StartToEnd -> currentStartToEnd()
+                    SwipeToDismissBoxValue.StartToEnd -> longAction?.invoke() ?: currentStartToEnd()
                     SwipeToDismissBoxValue.EndToStart -> currentEndToStart()
                     SwipeToDismissBoxValue.Settled -> Unit
                 }
@@ -391,15 +413,17 @@ fun DeliberateSwipeBox(
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     fingerDown = true
                     releasedArmed = false
+                    releasedLong = false
                     do {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                     } while (event.changes.any { it.pressed })
                     releasedArmed = armed
+                    releasedLong = long
                     fingerDown = false
                 }
             },
         onDismiss = onDismiss,
-        backgroundContent = { backgroundContent(state.dismissDirection, armed) }
+        backgroundContent = { backgroundContent(state.dismissDirection, armed, long) }
     ) {
         content()
     }
@@ -408,6 +432,7 @@ fun DeliberateSwipeBox(
 /**
  * Envoltorio deslizable (Swipe-to-action) para filas de episodios, con los mismos gestos en toda la app:
  * - Deslizar a la derecha (StartToEnd): añadir a la cola, o quitarlo si ya está ([inQueue]).
+ *   Deslizando más lejos: reproducir a continuación ([onSwipePlayNext]).
  * - Deslizar a la izquierda (EndToStart): marcar como escuchado, o como no escuchado si ya lo está.
  * La fila vuelve a su sitio tras la acción; ver [DeliberateSwipeBox].
  */
@@ -416,6 +441,7 @@ fun SwipeableEpisodeRow(
     isPlayed: Boolean,
     inQueue: Boolean,
     onSwipeToQueue: () -> Unit,
+    onSwipePlayNext: () -> Unit,
     onSwipeToComplete: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
@@ -423,10 +449,16 @@ fun SwipeableEpisodeRow(
     DeliberateSwipeBox(
         onSwipeStartToEnd = onSwipeToQueue,
         onSwipeEndToStart = onSwipeToComplete,
+        onLongSwipeStartToEnd = onSwipePlayNext,
         modifier = modifier,
-        backgroundContent = { direction, armed ->
+        backgroundContent = { direction, armed, long ->
             val (bgColor, icon, label, alignment) = when (direction) {
-                SwipeToDismissBoxValue.StartToEnd -> if (inQueue) Quadruple(
+                SwipeToDismissBoxValue.StartToEnd -> if (long) Quadruple(
+                    AccentIndigo,
+                    Icons.AutoMirrored.Filled.PlaylistPlay,
+                    stringResource(R.string.play_next),
+                    Alignment.CenterStart
+                ) else if (inQueue) Quadruple(
                     AccentRed,
                     Icons.Filled.RemoveCircle,
                     stringResource(R.string.remove_from_queue),

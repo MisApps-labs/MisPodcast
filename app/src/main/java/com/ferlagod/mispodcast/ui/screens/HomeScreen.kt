@@ -855,6 +855,9 @@ fun HomeScreen(
                         onSwipeToQueue = {
                             podcastViewModel.swipeToggleQueue(item.episode.id, inQueue)
                         },
+                        onSwipePlayNext = {
+                            podcastViewModel.swipePlayNext(item.episode.id)
+                        },
                         onSwipeToComplete = {
                             podcastViewModel.swipeTogglePlayed(item.episode.id, item.episode.isPlayed)
                         }

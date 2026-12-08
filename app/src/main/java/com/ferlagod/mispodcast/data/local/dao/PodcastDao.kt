@@ -683,6 +683,18 @@ interface PodcastDao {
         }
     }
 
+    /**
+     * «Reproducir a continuación»: pone el episodio justo detrás del que suena, también si ya
+     * estaba más abajo en la cola. No hace nada con el episodio que se está reproduciendo.
+     */
+    @Transaction
+    suspend fun playEpisodeNext(episodeId: String) {
+        val existing = getQueueItemByEpisodeId(episodeId)
+        if (existing?.isCurrentlyPlaying == true) return
+        if (existing != null && removeFromQueue(episodeId) > 0) reindexQueue()
+        addEpisodeToQueueTop(episodeId)
+    }
+
     @Transaction
     suspend fun addEpisodeToQueueEnd(episodeId: String) {
         if (!isEpisodeInQueue(episodeId)) {

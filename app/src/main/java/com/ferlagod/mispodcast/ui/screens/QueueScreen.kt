@@ -696,7 +696,7 @@ fun QueueScreen(
                                 podcastViewModel.swipeMarkPlayedAndRemoveFromQueue(item.episode.id)
                             },
                             dismissOnAction = true,
-                            backgroundContent = { direction, armed ->
+                            backgroundContent = { direction, armed, _ ->
                                 val isStartToEnd = direction == SwipeToDismissBoxValue.StartToEnd
                                 val isEndToStart = direction == SwipeToDismissBoxValue.EndToStart
 
