@@ -760,8 +760,8 @@
         <item quantity="other">%d episodes removed from the queue</item>
     </plurals>
     <plurals name="feed_problems_title">
-        <item quantity="one">%d feed isn't updating</item>
-        <item quantity="other">%d feeds aren't updating</item>
+        <item quantity="one">%d feed isn\'t updating</item>
+        <item quantity="other">%d feeds aren\'t updating</item>
     </plurals>
     <string name="feed_problems_sub">Tap to see why and retry</string>
     <string name="feed_problems_sheet_title">Feeds with problems</string>
