@@ -20,9 +20,11 @@ package com.ferlagod.mispodcast.data.preferences
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -30,6 +32,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -37,7 +40,14 @@ import androidx.annotation.StringRes
 import com.ferlagod.mispodcast.R
 import com.ferlagod.mispodcast.data.local.model.SubscriptionSortOption
 
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_settings")
+/**
+ * Si el fichero de ajustes se corrompe (apagado a mitad de escritura, almacenamiento dañado), se
+ * empieza de cero en lugar de lanzar `CorruptionException`, que cerraba la app en cada arranque.
+ */
+val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "user_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 /**
  * Modos de tema visual soportados por la aplicación.
@@ -194,7 +204,29 @@ class UserPreferencesManager(private val context: Context) {
         }
     }
 
-    val userSettingsFlow: Flow<UserSettings> = context.dataStore.data.map { preferences ->
+    /** Lecturas de ajustes que sobreviven a un error de E/S: se usan los valores por defecto. */
+    private val safeData: Flow<Preferences> = context.dataStore.data.catch { e ->
+        if (e is java.io.IOException) {
+            android.util.Log.w("UserPreferencesManager", "No se pudieron leer los ajustes: ${e.message}")
+            emit(emptyPreferences())
+        } else {
+            throw e
+        }
+    }
+
+    // Último descifrado de la contraseña de Nextcloud: el flujo se emite con cualquier cambio de
+    // ajustes (incluido el contador de tiempo ahorrado) y descifrar con el KeyStore no es gratis
+    @Volatile private var cachedPassword: Pair<String, String>? = null
+
+    private fun decryptPassword(raw: String): String {
+        cachedPassword?.let { (cachedRaw, plain) -> if (cachedRaw == raw) return plain }
+        val plain = com.ferlagod.mispodcast.util.KeyStoreCryptoHelper.decrypt(raw)
+        // Un fallo (KeyStore aún no disponible) devuelve "": no se guarda para volver a intentarlo
+        if (plain.isNotEmpty()) cachedPassword = raw to plain
+        return plain
+    }
+
+    val userSettingsFlow: Flow<UserSettings> = safeData.map { preferences ->
         val themeModeStr = preferences[KEY_THEME_MODE] ?: AppThemeMode.SYSTEM.name
         val themeMode = try {
             AppThemeMode.valueOf(themeModeStr)
@@ -210,7 +242,7 @@ class UserPreferencesManager(private val context: Context) {
         }
 
         val rawStoredPassword = preferences[KEY_NEXTCLOUD_APP_PASSWORD] ?: ""
-        val decryptedPassword = com.ferlagod.mispodcast.util.KeyStoreCryptoHelper.decrypt(rawStoredPassword)
+        val decryptedPassword = decryptPassword(rawStoredPassword)
 
         UserSettings(
             themeMode = themeMode,
@@ -333,7 +365,7 @@ class UserPreferencesManager(private val context: Context) {
      * Tiempo acumulado que el usuario se ha ahorrado gracias a la velocidad y al recorte de silencios.
      * Va aparte de [userSettingsFlow] para no provocar emisiones de ajustes cada pocos segundos.
      */
-    val timeSavedMsFlow: Flow<Long> = context.dataStore.data
+    val timeSavedMsFlow: Flow<Long> = safeData
         .map { it[KEY_TIME_SAVED] ?: 0L }
         .distinctUntilChanged()
 
@@ -346,7 +378,7 @@ class UserPreferencesManager(private val context: Context) {
      * Indica si el usuario ya ha pasado por la pantalla de bienvenida (o la ha saltado).
      * Va aparte de [userSettingsFlow] porque solo se consulta al arrancar.
      */
-    val onboardingCompletedFlow: Flow<Boolean> = context.dataStore.data
+    val onboardingCompletedFlow: Flow<Boolean> = safeData
         .map { it[KEY_ONBOARDING_COMPLETED] ?: false }
         .distinctUntilChanged()
 
@@ -355,7 +387,7 @@ class UserPreferencesManager(private val context: Context) {
     }
 
     /** Identificadores de los consejos contextuales que el usuario ya ha descartado. */
-    val dismissedHintsFlow: Flow<Set<String>> = context.dataStore.data
+    val dismissedHintsFlow: Flow<Set<String>> = safeData
         .map { it[KEY_DISMISSED_HINTS] ?: emptySet() }
         .distinctUntilChanged()
 
