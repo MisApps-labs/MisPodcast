@@ -18,6 +18,8 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.episodeAccessibilityActions
+import com.ferlagod.mispodcast.ui.components.EpisodeStatusIcons
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -356,8 +358,11 @@ fun EpisodeRowCard(
     item: EpisodeWithPodcast,
     isPlaying: Boolean = false,
     progressRatio: Float = 0f,
+    inQueue: Boolean = false,
     onPlay: () -> Unit,
-    onAddToQueue: () -> Unit
+    onToggleQueue: () -> Unit,
+    onTogglePlayed: () -> Unit,
+    onToggleFavorite: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     val dateFormatted = remember(item.episode.pubDate) {
@@ -368,7 +373,15 @@ fun EpisodeRowCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp),
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .episodeAccessibilityActions(
+                inQueue = inQueue,
+                isPlayed = item.episode.isPlayed,
+                isFavorite = item.episode.isFavorite,
+                onToggleQueue = onToggleQueue,
+                onTogglePlayed = onTogglePlayed,
+                onToggleFavorite = onToggleFavorite
+            ),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isPlaying) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface
@@ -434,11 +447,17 @@ fun EpisodeRowCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 val durationMins = item.episode.duration / 60000
-                Text(
-                    text = if (durationMins > 0) "$dateFormatted · $durationMins min" else dateFormatted,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = if (durationMins > 0) "$dateFormatted · $durationMins min" else dateFormatted,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    EpisodeStatusIcons(inQueue = inQueue, isFavorite = item.episode.isFavorite)
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))

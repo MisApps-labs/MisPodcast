@@ -664,9 +664,10 @@ fun HomeScreen(
                             onPlay = {
                                 playerViewModel.playEpisode(item.episode, item.podcastTitle, item.podcastArtworkUrl)
                             },
-                            onAddToQueue = {
-                                podcastViewModel.addEpisodeToQueue(item.episode.id)
-                            }
+                            inQueue = inQueue,
+                            onToggleQueue = { podcastViewModel.swipeToggleQueue(item.episode.id, inQueue) },
+                            onTogglePlayed = { podcastViewModel.swipeTogglePlayed(item.episode.id, item.episode.isPlayed) },
+                            onToggleFavorite = { podcastViewModel.toggleFavorite(item.episode.id, item.episode.isFavorite) }
                         )
                     }
                 }

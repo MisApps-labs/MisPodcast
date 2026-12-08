@@ -18,6 +18,8 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.episodeAccessibilityActions
+import com.ferlagod.mispodcast.ui.components.EpisodeStatusIcons
 import com.ferlagod.mispodcast.ui.components.episodeActionsOnLongPress
 import com.ferlagod.mispodcast.util.rethrowIfCancellation
 import android.content.Intent
@@ -378,10 +380,9 @@ internal fun LazyListScope.episodesListContent(
                             )
                         }
                     },
-                    onAddToQueue = {
-                        podcastViewModel.addEpisodeToQueue(episode.id)
-                        Toast.makeText(context, context.getString(R.string.toast_added_to_queue), Toast.LENGTH_SHORT).show()
-                    },
+                    inQueue = inQueue,
+                    onToggleQueue = { podcastViewModel.swipeToggleQueue(episode.id, inQueue) },
+                    onTogglePlayed = { podcastViewModel.swipeTogglePlayed(episode.id, episode.isPlayed) },
                     onToggleFavorite = {
                         podcastViewModel.toggleFavorite(episode.id, episode.isFavorite)
                     },
@@ -765,7 +766,9 @@ internal fun EpisodeDetailItem(
     downloadState: EpisodeDownloadState,
     onEpisodeClick: () -> Unit,
     onPlayClick: () -> Unit,
-    onAddToQueue: () -> Unit,
+    inQueue: Boolean,
+    onToggleQueue: () -> Unit,
+    onTogglePlayed: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDownloadClick: () -> Unit
 ) {
@@ -813,7 +816,15 @@ internal fun EpisodeDetailItem(
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 6.dp)
             .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
-            .clickable(onClick = onEpisodeClick),
+            .clickable(onClick = onEpisodeClick)
+            .episodeAccessibilityActions(
+                inQueue = inQueue,
+                isPlayed = episode.isPlayed,
+                isFavorite = episode.isFavorite,
+                onToggleQueue = onToggleQueue,
+                onTogglePlayed = onTogglePlayed,
+                onToggleFavorite = onToggleFavorite
+            ),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -888,6 +899,8 @@ internal fun EpisodeDetailItem(
                         }
                     }
                 }
+                Spacer(modifier = Modifier.weight(1f))
+                EpisodeStatusIcons(inQueue = inQueue, isFavorite = episode.isFavorite)
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -972,38 +985,6 @@ internal fun EpisodeDetailItem(
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     val haptic = LocalHapticFeedback.current
-
-                    // Botón añadir a cola
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onAddToQueue()
-                        },
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                            contentDescription = stringResource(R.string.add_to_queue),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-
-                    // Botón favorito con respuesta háptica
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onToggleFavorite()
-                        },
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (episode.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = stringResource(if (episode.isFavorite) R.string.action_remove_favorite else R.string.action_add_favorite),
-                            tint = if (episode.isFavorite) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
 
                     // Botón de descarga interactivo con animación y progreso
                     EpisodeDownloadButton(

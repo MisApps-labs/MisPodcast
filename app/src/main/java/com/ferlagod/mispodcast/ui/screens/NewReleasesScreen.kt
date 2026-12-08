@@ -18,6 +18,9 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.ui.components.episodeAccessibilityActions
+import com.ferlagod.mispodcast.ui.components.EpisodeProgressLine
+import com.ferlagod.mispodcast.ui.components.EpisodeStatusIcons
 import com.ferlagod.mispodcast.ui.components.EpisodeActionTarget
 import com.ferlagod.mispodcast.ui.components.EpisodeActionsSheet
 import com.ferlagod.mispodcast.ui.components.episodeActionsOnLongPress
@@ -385,23 +388,13 @@ fun NewReleasesScreen(
                         onPlay = {
                             playerViewModel.playEpisode(item.episode, item.podcastTitle, item.podcastArtworkUrl)
                         },
-                        onAddToQueue = {
-                            podcastViewModel.addEpisodeToQueue(item.episode.id)
-                        },
-                        onAddToQueueTop = {
-                            podcastViewModel.addEpisodeToQueueTop(item.episode.id)
-                        },
-                        onRemoveFromQueue = {
-                            podcastViewModel.removeEpisodeFromQueue(item.episode.id)
-                        },
+                        onToggleQueue = { podcastViewModel.swipeToggleQueue(item.episode.id, inQueue) },
+                        onTogglePlayed = { podcastViewModel.swipeTogglePlayed(item.episode.id, item.episode.isPlayed) },
                         onToggleFavorite = {
                             podcastViewModel.toggleFavorite(item.episode.id, item.episode.isFavorite)
                         },
                         onDownload = {
                             podcastViewModel.downloadEpisode(item.episode)
-                        },
-                        onMarkAsPlayed = {
-                            podcastViewModel.markEpisodeAsPlayed(item.episode.id)
                         },
                         onEpisodeClick = { selectedEpisodeId = item.episode.id },
                         onPodcastClick = { onPodcastClick(item.episode.podcastId, item.podcastFeedUrl) }
@@ -456,12 +449,10 @@ private fun NewReleaseCard(
     isPlaying: Boolean = false,
     downloadState: EpisodeDownloadState,
     onPlay: () -> Unit,
-    onAddToQueue: () -> Unit,
-    onAddToQueueTop: () -> Unit,
-    onRemoveFromQueue: () -> Unit,
+    onToggleQueue: () -> Unit,
+    onTogglePlayed: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDownload: () -> Unit,
-    onMarkAsPlayed: () -> Unit,
     onEpisodeClick: () -> Unit,
     onPodcastClick: () -> Unit
 ) {
@@ -483,7 +474,15 @@ private fun NewReleaseCard(
         onClick = onEpisodeClick,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .episodeAccessibilityActions(
+                inQueue = inQueue,
+                isPlayed = item.episode.isPlayed,
+                isFavorite = item.episode.isFavorite,
+                onToggleQueue = onToggleQueue,
+                onTogglePlayed = onTogglePlayed,
+                onToggleFavorite = onToggleFavorite
+            ),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isPlaying) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface
@@ -554,66 +553,10 @@ private fun NewReleaseCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (inQueue) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(11.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.in_queue),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
+                        EpisodeStatusIcons(inQueue = inQueue, isFavorite = item.episode.isFavorite)
                     }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Botón rápido para marcar episodio individual como reproducido
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onMarkAsPlayed()
-                        },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = stringResource(R.string.mark_as_played),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(2.dp))
-
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onToggleFavorite()
-                        },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (item.episode.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = stringResource(if (item.episode.isFavorite) R.string.action_remove_favorite else R.string.action_add_favorite),
-                            tint = if (item.episode.isFavorite) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -622,6 +565,12 @@ private fun NewReleaseCard(
                 text = item.episode.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
+            )
+            EpisodeProgressLine(
+                episode = item.episode,
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .fillMaxWidth(0.5f)
             )
 
             if (item.episode.description.isNotBlank()) {
@@ -641,7 +590,7 @@ private fun NewReleaseCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Botones de acción directa: Reproducir, Siguiente (Up Next), + Cola, Descargar
+            // Reproducir y descargar; la cola, escuchado y favorito van con gestos o pulsación larga
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -662,48 +611,6 @@ private fun NewReleaseCard(
                     Text(stringResource(R.string.play_episode), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
-                if (!inQueue) {
-                    // Solo icono: con texto, los cuatro botones no caben en un móvil y «Reproducir»
-                    // quedaba cortado. La etiqueta se ve al mantener pulsado y la lee TalkBack.
-                    LabeledIconAction(label = stringResource(R.string.play_next)) {
-                        FilledTonalIconButton(
-                            onClick = onAddToQueueTop,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.QueueMusic,
-                                contentDescription = stringResource(R.string.play_next),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    LabeledIconAction(label = stringResource(R.string.play_last)) {
-                        OutlinedIconButton(
-                            onClick = onAddToQueue,
-                            colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = MaterialTheme.colorScheme.primary)
-                        ) {
-                            Icon(
-                                Icons.Filled.Queue,
-                                contentDescription = stringResource(R.string.play_last),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                } else {
-                    OutlinedButton(
-                        onClick = onRemoveFromQueue,
-                        shape = RoundedCornerShape(20.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                    ) {
-                        Text(stringResource(R.string.in_queue), maxLines = 1, softWrap = false)
-                    }
-                }
-
                 EpisodeDownloadButton(
                     downloadState = downloadState,
                     onDownloadClick = onDownload,
@@ -711,20 +618,5 @@ private fun NewReleaseCard(
                 )
             }
         }
-    }
-}
-
-/** Botón de solo icono que muestra su [label] en un tooltip al mantenerlo pulsado. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-private fun LabeledIconAction(label: String, content: @Composable () -> Unit) {
-    androidx.compose.material3.TooltipBox(
-        positionProvider = androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(
-            androidx.compose.material3.TooltipAnchorPosition.Above
-        ),
-        tooltip = { PlainTooltip { Text(label) } },
-        state = androidx.compose.material3.rememberTooltipState()
-    ) {
-        content()
     }
 }
