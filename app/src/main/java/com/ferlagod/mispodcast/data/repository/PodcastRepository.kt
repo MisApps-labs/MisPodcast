@@ -326,6 +326,14 @@ class PodcastRepository(
         }
     }
 
+    suspend fun setPodcastCustomSpeed(podcastId: String, speed: Float?) = withContext(Dispatchers.IO) {
+        podcastDao.setPodcastCustomSpeed(podcastId, speed)
+    }
+
+    suspend fun setPodcastSkipSilence(podcastId: String, enabled: Boolean?) = withContext(Dispatchers.IO) {
+        podcastDao.setPodcastSkipSilence(podcastId, enabled)
+    }
+
     suspend fun updatePodcastSettings(
         podcastId: String,
         customSpeed: Float?,

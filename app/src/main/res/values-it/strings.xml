@@ -779,4 +779,9 @@
     </plurals>
     <string name="smart_rewind_title">Riavvolgimento intelligente</string>
     <string name="smart_rewind_sub">Dopo una lunga pausa, riprendi qualche secondo prima</string>
+    <string name="speed_remember_podcast">Ricorda per questo podcast</string>
+    <string name="speed_remember_podcast_sub">Questo podcast verrà sempre riprodotto a questa velocità</string>
+    <string name="ps_skip_silence_title">Taglia i silenzi</string>
+    <string name="ps_skip_silence_desc">Sostituisce l\'impostazione globale solo per questo podcast</string>
+    <string name="ps_enabled">Attivato</string>
 </resources>

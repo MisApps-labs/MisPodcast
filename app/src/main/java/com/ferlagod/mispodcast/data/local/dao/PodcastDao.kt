@@ -171,6 +171,14 @@ interface PodcastDao {
         now: Long = System.currentTimeMillis()
     ): Int
 
+    /** Velocidad propia del podcast (null: usa la global). */
+    @Query("UPDATE podcasts SET customSpeed = :speed WHERE id = :podcastId")
+    suspend fun setPodcastCustomSpeed(podcastId: String, speed: Float?): Int
+
+    /** Recorte de silencios propio del podcast (null: usa el ajuste global). */
+    @Query("UPDATE podcasts SET customSkipSilence = :enabled WHERE id = :podcastId")
+    suspend fun setPodcastSkipSilence(podcastId: String, enabled: Boolean?): Int
+
     /** Registra un fallo al actualizar el feed (se acumulan hasta la próxima actualización correcta). */
     @Query("""
         UPDATE podcasts

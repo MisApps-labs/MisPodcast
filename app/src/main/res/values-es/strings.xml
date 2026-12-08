@@ -781,4 +781,9 @@
     </plurals>
     <string name="smart_rewind_title">Rebobinado inteligente</string>
     <string name="smart_rewind_sub">Al reanudar tras una pausa larga, retrocede unos segundos</string>
+    <string name="speed_remember_podcast">Recordar para este podcast</string>
+    <string name="speed_remember_podcast_sub">Este podcast sonará siempre a esta velocidad</string>
+    <string name="ps_skip_silence_title">Recortar silencios</string>
+    <string name="ps_skip_silence_desc">Cambia el ajuste global solo para este podcast</string>
+    <string name="ps_enabled">Activado</string>
 </resources>

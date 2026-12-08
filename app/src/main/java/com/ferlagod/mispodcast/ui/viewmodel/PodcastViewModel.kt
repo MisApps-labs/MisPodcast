@@ -712,9 +712,11 @@ class PodcastViewModel @JvmOverloads constructor(
         episodeSortOrder: String,
         autoEnqueueRule: String = "DISABLED",
         newEpisodeNotifications: Boolean = true,
-        autoDeleteRule: String = "DEFAULT"
+        autoDeleteRule: String = "DEFAULT",
+        customSkipSilence: Boolean? = null
     ) {
         viewModelScope.launch {
+            repository.setPodcastSkipSilence(podcastId, customSkipSilence)
             repository.updatePodcastSettings(
                 newEpisodeNotifications = newEpisodeNotifications,
                 autoDeleteRule = autoDeleteRule,

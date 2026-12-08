@@ -786,10 +786,14 @@ fun FullPlayerSheet(
     }
 
     if (showPlaybackSpeedSheet) {
+        val podcastCustomSpeed by playerViewModel.currentPodcastCustomSpeed.collectAsState()
+        val currentEp by playerViewModel.currentEpisode.collectAsState()
         PlaybackSpeedBottomSheet(
             currentSpeed = playbackSpeed,
             onSpeedSelected = { playerViewModel.setPlaybackSpeed(it) },
-            onDismissRequest = { showPlaybackSpeedSheet = false }
+            onDismissRequest = { showPlaybackSpeedSheet = false },
+            rememberForPodcast = if (currentEp?.podcastId.isNullOrBlank()) null else podcastCustomSpeed != null,
+            onRememberForPodcastChange = { playerViewModel.setRememberSpeedForPodcast(it) }
         )
     }
 

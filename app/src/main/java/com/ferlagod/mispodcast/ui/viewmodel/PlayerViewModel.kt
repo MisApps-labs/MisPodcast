@@ -53,6 +53,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -546,11 +548,37 @@ class PlayerViewModel @JvmOverloads constructor(
         }
     }
 
+    /** Velocidad guardada para el podcast en curso (null si usa la global). */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val currentPodcastCustomSpeed: StateFlow<Float?> = _currentEpisode
+        .map { it?.podcastId }
+        .distinctUntilChanged()
+        .flatMapLatest { id ->
+            if (id.isNullOrBlank()) flowOf(null)
+            else repository.getPodcastById(id).map { it?.customSpeed?.takeIf { s -> s > 0f } }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
     fun setPlaybackSpeed(speed: Float) {
         val clamped = (Math.round(speed * 10f) / 10f).coerceIn(0.5f, 3.0f)
         val controller = mediaController ?: return
         controller.playbackParameters = PlaybackParameters(clamped)
         _playbackSpeed.value = clamped
+        // Si el podcast recuerda su velocidad, el cambio también se guarda para él
+        if (currentPodcastCustomSpeed.value != null) savePodcastSpeed(clamped)
+    }
+
+    /** «Recordar para este podcast»: guarda la velocidad actual o vuelve a la global. */
+    fun setRememberSpeedForPodcast(remember: Boolean) {
+        savePodcastSpeed(if (remember) _playbackSpeed.value else null)
+    }
+
+    private fun savePodcastSpeed(speed: Float?) {
+        val podcastId = _currentEpisode.value?.podcastId?.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch {
+            repository.setPodcastCustomSpeed(podcastId, speed)
+            syncManager.triggerSyncIfConfigured(debounceMs = 2500L)
+        }
     }
 
     fun cyclePlaybackSpeed() {

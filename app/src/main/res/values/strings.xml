@@ -774,4 +774,9 @@
     </plurals>
     <string name="smart_rewind_title">Smart rewind</string>
     <string name="smart_rewind_sub">When resuming after a long pause, go back a few seconds</string>
+    <string name="speed_remember_podcast">Remember for this podcast</string>
+    <string name="speed_remember_podcast_sub">This podcast always plays at this speed</string>
+    <string name="ps_skip_silence_title">Trim silences</string>
+    <string name="ps_skip_silence_desc">Overrides the global setting for this podcast only</string>
+    <string name="ps_enabled">On</string>
 </resources>

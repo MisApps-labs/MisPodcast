@@ -772,4 +772,9 @@
     </plurals>
     <string name="smart_rewind_title">Intelligentes Zurückspulen</string>
     <string name="smart_rewind_sub">Nach einer langen Pause beim Fortsetzen ein paar Sekunden zurückgehen</string>
+    <string name="speed_remember_podcast">Für diesen Podcast merken</string>
+    <string name="speed_remember_podcast_sub">Dieser Podcast läuft immer mit dieser Geschwindigkeit</string>
+    <string name="ps_skip_silence_title">Stille kürzen</string>
+    <string name="ps_skip_silence_desc">Überschreibt die globale Einstellung nur für diesen Podcast</string>
+    <string name="ps_enabled">An</string>
 </resources>

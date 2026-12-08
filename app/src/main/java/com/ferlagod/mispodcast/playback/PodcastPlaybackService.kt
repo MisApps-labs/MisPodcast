@@ -108,6 +108,15 @@ class PodcastPlaybackService : MediaLibraryService() {
     /** Episodio en curso como flujo, para seguir su estado de favorito en la base de datos. */
     private val activeEpisodeIdFlow = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     private var currentPodcastId: String? = null
+        set(value) {
+            field = value
+            activePodcastIdFlow.value = value
+        }
+    /** Podcast en curso como flujo, para aplicar al momento sus ajustes propios (velocidad, silencios). */
+    private val activePodcastIdFlow = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    /** Ajuste global de recortar silencios; cada podcast puede imponer el suyo. */
+    private var globalSkipSilence = false
+    private var podcastSkipSilence: Boolean? = null
     private var currentPodcastTitle: String? = null
     private var appliedDefaultSpeed: Float? = null
     private var currentPodcastHasCustomSpeed = false
@@ -260,7 +269,8 @@ class PodcastPlaybackService : MediaLibraryService() {
                 }
                 .distinctUntilChanged()
                 .collect { s ->
-                    player.skipSilenceEnabled = s.skipSilence
+                    globalSkipSilence = s.skipSilence
+                    applySkipSilence()
                     monoAudioProcessor.isEnabled = s.monoAudioEnabled
                     audioEffectsManager.setVoiceBoostEnabled(s.voiceBoostEnabled)
                     audioEffectsManager.setTargetGainMb(s.voiceBoostGainMb)
@@ -607,8 +617,27 @@ class PodcastPlaybackService : MediaLibraryService() {
         )
     }
 
+    private fun applySkipSilence() {
+        val enabled = podcastSkipSilence ?: globalSkipSilence
+        if (player.skipSilenceEnabled != enabled) player.skipSilenceEnabled = enabled
+    }
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun observeDatabaseChangesForAuto() {
+        // Ajustes propios del podcast en curso, también si se cambian mientras suena
+        serviceScope.launch {
+            activePodcastIdFlow
+                .flatMapLatest { id ->
+                    if (id.isNullOrBlank()) kotlinx.coroutines.flow.flowOf(null)
+                    else database.podcastDao().getPodcastFlow(id).map { p -> p?.let { it.customSpeed to it.customSkipSilence } }
+                }
+                .distinctUntilChanged()
+                .collect { settings ->
+                    currentPodcastHasCustomSpeed = settings?.first?.let { it > 0f } == true
+                    podcastSkipSilence = settings?.second
+                    applySkipSilence()
+                }
+        }
         // Botón de favorito: refleja el estado del episodio en curso aunque se cambie desde la app
         serviceScope.launch {
             activeEpisodeIdFlow

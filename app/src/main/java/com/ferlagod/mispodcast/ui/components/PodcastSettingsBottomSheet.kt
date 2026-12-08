@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Speed
@@ -106,7 +107,8 @@ fun PodcastSettingsBottomSheet(
         episodeSortOrder: String,
         autoEnqueueRule: String,
         newEpisodeNotifications: Boolean,
-        autoDeleteRule: String
+        autoDeleteRule: String,
+        customSkipSilence: Boolean?
     ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -119,6 +121,7 @@ fun PodcastSettingsBottomSheet(
     var currentAutoEnqueue by remember { mutableStateOf(podcast.autoEnqueueRule) }
     var currentNotifications by remember { mutableStateOf(podcast.newEpisodeNotifications) }
     var currentAutoDelete by remember { mutableStateOf(podcast.autoDeleteRule) }
+    var currentSkipSilence by remember { mutableStateOf(podcast.customSkipSilence) }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -294,6 +297,34 @@ fun PodcastSettingsBottomSheet(
                             label = label,
                             isSelected = currentSkipEnding == seconds,
                             onClick = { currentSkipEnding = seconds }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Recortar silencios solo en este podcast (p. ej. activado en tertulias, no en música)
+            SettingsSection(
+                icon = Icons.Default.GraphicEq,
+                title = stringResource(R.string.ps_skip_silence_title),
+                description = stringResource(R.string.ps_skip_silence_desc)
+            ) {
+                val skipSilenceOptions = listOf(
+                    null to stringResource(R.string.ps_global_setting),
+                    true to stringResource(R.string.ps_enabled),
+                    false to stringResource(R.string.ps_disabled)
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    skipSilenceOptions.forEach { (opt, label) ->
+                        ChoiceChip(
+                            label = label,
+                            isSelected = currentSkipSilence == opt,
+                            onClick = { currentSkipSilence = opt }
                         )
                     }
                 }
@@ -487,7 +518,8 @@ fun PodcastSettingsBottomSheet(
                             currentSortOrder,
                             currentAutoEnqueue,
                             currentNotifications,
-                            currentAutoDelete
+                            currentAutoDelete,
+                            currentSkipSilence
                         )
                         onDismissRequest()
                     },

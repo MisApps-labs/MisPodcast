@@ -68,5 +68,6 @@ data class PodcastEntity(
     // Estado de la última actualización del feed, para avisar de feeds rotos o caídos
     val lastFeedError: String? = null, // null si la última actualización fue bien
     val lastFeedErrorAt: Long = 0L,
-    val feedErrorCount: Int = 0 // Fallos seguidos desde la última actualización correcta
+    val feedErrorCount: Int = 0, // Fallos seguidos desde la última actualización correcta
+    val customSkipSilence: Boolean? = null // null hereda el ajuste global de recortar silencios
 )

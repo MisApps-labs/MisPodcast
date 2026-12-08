@@ -64,7 +64,7 @@ abstract class PodcastDatabase : RoomDatabase() {
         private var INSTANCE: PodcastDatabase? = null
 
         /** Versión actual del esquema (usada también en la anotación [Database]). */
-        const val DB_VERSION = 15
+        const val DB_VERSION = 16
 
         /**
          * Migración directa desde cualquier versión anterior a [DB_VERSION].
@@ -156,6 +156,7 @@ abstract class PodcastDatabase : RoomDatabase() {
             addColumnIfNotExists(db, "podcasts", "lastFeedError", "TEXT DEFAULT NULL")
             addColumnIfNotExists(db, "podcasts", "lastFeedErrorAt", "INTEGER NOT NULL DEFAULT 0")
             addColumnIfNotExists(db, "podcasts", "feedErrorCount", "INTEGER NOT NULL DEFAULT 0")
+            addColumnIfNotExists(db, "podcasts", "customSkipSilence", "INTEGER DEFAULT NULL")
             addColumnIfNotExists(db, "podcasts", "autoEnqueueRule", "TEXT NOT NULL DEFAULT 'DISABLED'")
             addColumnIfNotExists(db, "podcasts", "newEpisodeNotifications", "INTEGER NOT NULL DEFAULT 1")
             addColumnIfNotExists(db, "podcasts", "autoDeleteRule", "TEXT NOT NULL DEFAULT 'DEFAULT'")

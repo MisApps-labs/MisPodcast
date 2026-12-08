@@ -684,7 +684,7 @@ fun PodcastDetailScreen(
                 PodcastSettingsBottomSheet(
                     podcast = settingsPodcast,
                     onDismissRequest = { showPodcastSettingsSheet = false },
-                    onSaveSettings = { speed, skipIntro, skipEnding, autoDownload, sortOrder, autoEnqueue, notify, autoDelete ->
+                    onSaveSettings = { speed, skipIntro, skipEnding, autoDownload, sortOrder, autoEnqueue, notify, autoDelete, skipSilence ->
                         podcastViewModel.updatePodcastSettings(
                             podcastId = settingsPodcast.id,
                             customSpeed = speed,
@@ -694,7 +694,8 @@ fun PodcastDetailScreen(
                             episodeSortOrder = sortOrder,
                             autoEnqueueRule = autoEnqueue,
                             newEpisodeNotifications = notify,
-                            autoDeleteRule = autoDelete
+                            autoDeleteRule = autoDelete,
+                            customSkipSilence = skipSilence
                         )
                         Toast.makeText(context, resources.getString(R.string.podcast_settings_saved, settingsPodcast.title), Toast.LENGTH_SHORT).show()
                     }

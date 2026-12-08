@@ -96,7 +96,10 @@ import kotlin.math.roundToInt
 fun PlaybackSpeedBottomSheet(
     currentSpeed: Float,
     onSpeedSelected: (Float) -> Unit,
-    onDismissRequest: () -> Unit
+    onDismissRequest: () -> Unit,
+    /** Si la velocidad se recuerda para el podcast en curso; null oculta la opción (sin podcast). */
+    rememberForPodcast: Boolean? = null,
+    onRememberForPodcastChange: (Boolean) -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -357,6 +360,34 @@ fun PlaybackSpeedBottomSheet(
                             )
                         }
                     }
+                }
+            }
+
+            if (rememberForPodcast != null) {
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.speed_remember_podcast),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(R.string.speed_remember_podcast_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    androidx.compose.material3.Switch(
+                        checked = rememberForPodcast,
+                        onCheckedChange = onRememberForPodcastChange
+                    )
                 }
             }
 
