@@ -167,8 +167,13 @@ fun DownloadsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+                .padding(top = innerPadding.calculateTopPadding()),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = if (embedded) 4.dp else 12.dp,
+                bottom = innerPadding.calculateBottomPadding() + 12.dp
+            )
         ) {
             if (downloaded.isNotEmpty()) item(key = "summary") {
                 Text(
@@ -240,7 +245,7 @@ fun DownloadsScreen(
     }
 
     if (embedded) {
-        content(PaddingValues(bottom = 120.dp))
+        content(PaddingValues(bottom = 128.dp))
     } else {
         Scaffold(
             topBar = {
