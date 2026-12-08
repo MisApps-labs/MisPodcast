@@ -73,7 +73,8 @@ class DatabaseMigrationTest {
 
     @Test
     fun testMigrationFixesLegacyPlayedState() {
-        val db = helper.createDatabase(TEST_DB, PodcastDatabase.DB_VERSION - 1)
+        // Versión 14: la de la app publicada (1.0.6). El INSERT usa sus columnas exactas
+        val db = helper.createDatabase(TEST_DB, 14)
         db.execSQL("INSERT INTO podcasts (id, title, author, description, feedUrl, artworkUrl, isSubscribed, subscribedAt, unsubscribedAt, lastUpdated, category, link, isLocalFolder, skipIntroSeconds, skipEndingSeconds, episodeSortOrder, autoEnqueueRule, newEpisodeNotifications, autoDeleteRule) VALUES ('p1', '', '', '', 'https://x/feed', '', 0, 0, 0, 0, '', '', 0, 0, 0, '', '', 0, '')")
         db.execSQL("INSERT INTO episodes (id, podcastId, title, description, audioUrl, imageUrl, pubDate, duration, currentPositionMs, positionUpdatedAt, isPlayed, isFavorite, isDownloaded, fileSizeBytes, isDismissedFromNewReleases) VALUES ('e1', 'p1', '', '', 'https://x/a.mp3', '', 0, 600000, 60000, 0, 1, 0, 0, 0, 0)")
         db.close()
