@@ -128,6 +128,13 @@ fun NavGraph(
                 },
                 onPodcastClick = { podcastId, feedUrl ->
                     navController.navigate(Screen.PodcastDetail.createRoute(podcastId, feedUrl))
+                },
+                onNavigateToNewReleases = {
+                    navController.navigate(Screen.NewReleases.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 }
             )
         }

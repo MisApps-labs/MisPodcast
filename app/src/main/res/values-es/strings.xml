@@ -828,4 +828,7 @@
         <item quantity="other">¿Eliminar %d descargas?</item>
     </plurals>
     <string name="nav_library">Biblioteca</string>
+    <string name="action_see_all">Ver todo</string>
+    <string name="up_next_in_queue">Siguiente en tu cola</string>
+    <string name="home_releases_up_to_date">Estás al día: no hay episodios nuevos de tus podcasts.</string>
 </resources>

@@ -190,7 +190,8 @@ fun HomeScreen(
     playerViewModel: PlayerViewModel,
     onNavigateToAddPodcast: () -> Unit = {},
     onNavigateToCategory: (categoryName: String, genreId: Int) -> Unit = { _, _ -> },
-    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> }
+    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> },
+    onNavigateToNewReleases: () -> Unit = {}
 ) {
     val isRefreshing by podcastViewModel.isRefreshing.collectAsState()
     val newReleases by podcastViewModel.newReleases.collectAsState()
@@ -366,11 +367,18 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Hero "Continuar escuchando" a todo el ancho con portada de fondo y color dominante
-            val firstQueueItem = queue.firstOrNull()
-            val activeEpisode = currentPlayingEpisode ?: firstQueueItem?.episode ?: history.firstOrNull { !it.completed }?.episode
-            val activePodcastTitle = if (currentPlayingEpisode != null) playerViewModel.podcastTitle.value else firstQueueItem?.podcastTitle ?: history.firstOrNull()?.podcastTitle ?: "Podcast"
-            val activeArtwork = currentPlayingEpisode?.imageUrl?.ifBlank { playerViewModel.podcastArtworkUrl.value } ?: firstQueueItem?.podcastArtworkUrl ?: history.firstOrNull()?.podcastArtworkUrl.orEmpty()
+            // 3. Tarjeta principal: lo que viene después. El episodio cargado ya está en el mini
+            // reproductor, así que aquí se propone el siguiente de la cola o el último a medias
+            val loadedEpisodeId = currentPlayingEpisode?.id
+            val nextQueueItem = queue.firstOrNull { it.episode.id != loadedEpisodeId }
+            val resumeItem = history.firstOrNull {
+                !it.completed && !it.episode.isPlayed && it.episode.currentPositionMs > 0L && it.episode.id != loadedEpisodeId
+            }
+            val activeEpisode = nextQueueItem?.episode ?: resumeItem?.episode
+            val activePodcastTitle = nextQueueItem?.podcastTitle ?: resumeItem?.podcastTitle ?: "Podcast"
+            val activeArtwork = (activeEpisode?.imageUrl?.takeIf { it.isNotBlank() })
+                ?: nextQueueItem?.podcastArtworkUrl ?: resumeItem?.podcastArtworkUrl.orEmpty()
+            val heroLabelRes = if ((activeEpisode?.currentPositionMs ?: 0L) > 0L) R.string.continue_listening else R.string.up_next_in_queue
 
             if (activeEpisode != null) {
                 item {
@@ -384,7 +392,10 @@ fun HomeScreen(
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { playerViewModel.setExpanded(true) },
+                                .clickable {
+                                    if (currentPlayingEpisode?.id == activeEpisode.id) playerViewModel.setExpanded(true)
+                                    else playerViewModel.playEpisode(activeEpisode, activePodcastTitle, activeArtwork)
+                                },
                             shape = RoundedCornerShape(24.dp),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
@@ -449,7 +460,7 @@ fun HomeScreen(
                                                 )
                                                 Spacer(modifier = Modifier.width(6.dp))
                                                 Text(
-                                                    text = if (isPlaying && currentPlayingEpisode?.id == activeEpisode.id) stringResource(R.string.state_playing).uppercase() else stringResource(R.string.continue_listening).uppercase(),
+                                                    text = if (isPlaying && currentPlayingEpisode?.id == activeEpisode.id) stringResource(R.string.state_playing).uppercase() else stringResource(heroLabelRes).uppercase(),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = Color.White,
                                                     fontWeight = FontWeight.Bold,
@@ -458,7 +469,8 @@ fun HomeScreen(
                                             }
                                         }
 
-                                        val remainingMs = max(0L, (if (durationMs > 0) durationMs else activeEpisode.duration) - (if (currentPlayingEpisode != null) currentPosMs else activeEpisode.currentPositionMs))
+                                        val heroIsLoaded = currentPlayingEpisode?.id == activeEpisode.id
+                                        val remainingMs = max(0L, (if (heroIsLoaded && durationMs > 0) durationMs else activeEpisode.duration) - (if (heroIsLoaded) currentPosMs else activeEpisode.currentPositionMs))
                                         val remainingMin = remainingMs / 60000
                                         Text(
                                             text = if (remainingMin > 0) stringResource(R.string.time_left_minutes, remainingMin) else stringResource(R.string.state_finished),
@@ -540,8 +552,9 @@ fun HomeScreen(
                                     }
 
                                     // Barra de progreso inferior
-                                    val effectiveDur = if (durationMs > 0) durationMs else activeEpisode.duration
-                                    val effectivePos = if (currentPlayingEpisode != null) currentPosMs else activeEpisode.currentPositionMs
+                                    val heroLoaded = currentPlayingEpisode?.id == activeEpisode.id
+                                    val effectiveDur = if (heroLoaded && durationMs > 0) durationMs else activeEpisode.duration
+                                    val effectivePos = if (heroLoaded) currentPosMs else activeEpisode.currentPositionMs
                                     val ratio = if (effectiveDur > 0) (effectivePos.toFloat() / effectiveDur.toFloat()).coerceIn(0f, 1f) else 0f
 
                                     LinearProgressIndicator(
@@ -560,7 +573,106 @@ fun HomeScreen(
                 }
             }
 
-            // 4. Carrusel 1: "Tus podcasts" (portadas de 140dp)
+            // 4. Últimos publicados de las suscripciones (antes que el descubrimiento)
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.latest_published),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    if (newReleases.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.action_see_all),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onNavigateToNewReleases() }
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
+            if (newReleases.isEmpty() && subscribedPodcasts.isNotEmpty()) {
+                // Con suscripciones, estar al día es lo normal: una línea basta y no empuja lo demás
+                item {
+                    Text(
+                        text = stringResource(R.string.home_releases_up_to_date),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                    )
+                }
+            } else if (newReleases.isEmpty()) {
+                item {
+                    EmptyStateView(
+                        icon = Icons.Filled.Headphones,
+                        title = if (subscribedPodcasts.isEmpty()) stringResource(R.string.empty_subscriptions_title) else stringResource(R.string.empty_new_releases),
+                        subtitle = if (subscribedPodcasts.isEmpty()) stringResource(R.string.empty_subscriptions_subtitle) else stringResource(R.string.empty_new_releases_subtitle),
+                        actionLabel = if (subscribedPodcasts.isEmpty()) stringResource(R.string.action_explore_podcasts) else null,
+                        onAction = if (subscribedPodcasts.isEmpty()) { { onNavigateToCategory(forYouLabel, 0) } } else null
+                    )
+                }
+            } else {
+                item(key = "hint_episode_swipe") {
+                    OneTimeHint(
+                        hintId = HintIds.EPISODE_SWIPE,
+                        text = stringResource(R.string.hint_episode_swipe),
+                        icon = Icons.Filled.SwipeRight,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                    )
+                }
+                items(newReleases.take(6), key = { it.episode.id }) { item ->
+                    val isPlayingThis = isPlaying && currentPlayingEpisode?.id == item.episode.id
+                    val progressRatio = if (isPlayingThis && durationMs > 0) {
+                        (currentPosMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                    } else if (item.episode.duration > 0 && item.episode.currentPositionMs > 0) {
+                        (item.episode.currentPositionMs.toFloat() / item.episode.duration.toFloat()).coerceIn(0f, 1f)
+                    } else 0f
+
+                    val inQueue = item.episode.id in queuedEpisodeIds
+                    SwipeableEpisodeRow(
+                        modifier = Modifier.episodeActionsOnLongPress(item.episode.id) {
+                            actionTarget = item.toActionTarget()
+                        },
+                        isPlayed = item.episode.isPlayed,
+                        inQueue = inQueue,
+                        onSwipeToQueue = {
+                            podcastViewModel.swipeToggleQueue(item.episode.id, inQueue)
+                        },
+                        onSwipePlayNext = {
+                            podcastViewModel.swipePlayNext(item.episode.id)
+                        },
+                        onSwipeToComplete = {
+                            podcastViewModel.swipeTogglePlayed(item.episode.id, item.episode.isPlayed)
+                        }
+                    ) {
+                        EpisodeRowCard(
+                            item = item,
+                            isPlaying = isPlayingThis,
+                            progressRatio = progressRatio,
+                            onPlay = {
+                                playerViewModel.playEpisode(item.episode, item.podcastTitle, item.podcastArtworkUrl)
+                            },
+                            onAddToQueue = {
+                                podcastViewModel.addEpisodeToQueue(item.episode.id)
+                            }
+                        )
+                    }
+                }
+            }
+
+            // 5. Carrusel 1: "Tus podcasts" (portadas de 140dp)
             if (subscribedPodcasts.isNotEmpty()) {
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -606,7 +718,7 @@ fun HomeScreen(
                 }
             }
 
-            // 5. Carrusel 2: "Recomendados" con portadas grandes (140dp) y Shimmer / Skeleton
+            // 6. Carrusel 2: "Recomendados" con portadas grandes (140dp) y Shimmer / Skeleton
             item {
                 Row(
                     modifier = Modifier
@@ -777,7 +889,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(14.dp))
             }
 
-            // 6. Carrusel 3: "Por categoría" (tarjetas de colección coloridas)
+            // 7. Carrusel 3: "Por categoría" (tarjetas de colección coloridas)
             item {
                 Row(
                     modifier = Modifier
@@ -809,89 +921,6 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // 7. Últimos publicados / Nuevos lanzamientos
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.latest_published),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = stringResource(R.string.action_add_feed_short),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable { onNavigateToAddPodcast() }
-                    )
-                }
-            }
-
-            if (newReleases.isEmpty()) {
-                item {
-                    EmptyStateView(
-                        icon = Icons.Filled.Headphones,
-                        title = if (subscribedPodcasts.isEmpty()) stringResource(R.string.empty_subscriptions_title) else stringResource(R.string.empty_new_releases),
-                        subtitle = if (subscribedPodcasts.isEmpty()) stringResource(R.string.empty_subscriptions_subtitle) else stringResource(R.string.empty_new_releases_subtitle),
-                        actionLabel = if (subscribedPodcasts.isEmpty()) stringResource(R.string.action_explore_podcasts) else null,
-                        onAction = if (subscribedPodcasts.isEmpty()) { { onNavigateToCategory(forYouLabel, 0) } } else null
-                    )
-                }
-            } else {
-                item(key = "hint_episode_swipe") {
-                    OneTimeHint(
-                        hintId = HintIds.EPISODE_SWIPE,
-                        text = stringResource(R.string.hint_episode_swipe),
-                        icon = Icons.Filled.SwipeRight,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-                    )
-                }
-                items(newReleases.take(6), key = { it.episode.id }) { item ->
-                    val isPlayingThis = isPlaying && currentPlayingEpisode?.id == item.episode.id
-                    val progressRatio = if (isPlayingThis && durationMs > 0) {
-                        (currentPosMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-                    } else if (item.episode.duration > 0 && item.episode.currentPositionMs > 0) {
-                        (item.episode.currentPositionMs.toFloat() / item.episode.duration.toFloat()).coerceIn(0f, 1f)
-                    } else 0f
-
-                    val inQueue = item.episode.id in queuedEpisodeIds
-                    SwipeableEpisodeRow(
-                        modifier = Modifier.episodeActionsOnLongPress(item.episode.id) {
-                            actionTarget = item.toActionTarget()
-                        },
-                        isPlayed = item.episode.isPlayed,
-                        inQueue = inQueue,
-                        onSwipeToQueue = {
-                            podcastViewModel.swipeToggleQueue(item.episode.id, inQueue)
-                        },
-                        onSwipePlayNext = {
-                            podcastViewModel.swipePlayNext(item.episode.id)
-                        },
-                        onSwipeToComplete = {
-                            podcastViewModel.swipeTogglePlayed(item.episode.id, item.episode.isPlayed)
-                        }
-                    ) {
-                        EpisodeRowCard(
-                            item = item,
-                            isPlaying = isPlayingThis,
-                            progressRatio = progressRatio,
-                            onPlay = {
-                                playerViewModel.playEpisode(item.episode, item.podcastTitle, item.podcastArtworkUrl)
-                            },
-                            onAddToQueue = {
-                                podcastViewModel.addEpisodeToQueue(item.episode.id)
-                            }
-                        )
-                    }
-                }
-            }
         }
     }
 }

@@ -814,4 +814,7 @@
         <item quantity="other">%d Downloads löschen?</item>
     </plurals>
     <string name="nav_library">Bibliothek</string>
+    <string name="action_see_all">Alle ansehen</string>
+    <string name="up_next_in_queue">Als Nächstes in deiner Warteschlange</string>
+    <string name="home_releases_up_to_date">Du bist auf dem neuesten Stand: keine neuen Folgen deiner Podcasts.</string>
 </resources>

@@ -826,4 +826,7 @@
         <item quantity="other">Excluir %d downloads?</item>
     </plurals>
     <string name="nav_library">Biblioteca</string>
+    <string name="action_see_all">Ver tudo</string>
+    <string name="up_next_in_queue">Próximo na sua fila</string>
+    <string name="home_releases_up_to_date">Você está em dia: nenhum episódio novo dos seus podcasts.</string>
 </resources>
