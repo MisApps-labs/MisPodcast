@@ -347,8 +347,10 @@ fun NewReleasesScreen(
                 val isPlayingThis = isPlaying && currentPlayingEpisode?.id == item.episode.id
 
                 SwipeableEpisodeRow(
+                    isPlayed = item.episode.isPlayed,
+                    inQueue = inQueue,
                     onSwipeToQueue = {
-                        podcastViewModel.swipeAddToQueue(item.episode.id)
+                        podcastViewModel.swipeToggleQueue(item.episode.id, inQueue)
                     },
                     onSwipeToComplete = {
                         podcastViewModel.swipeTogglePlayed(item.episode.id, item.episode.isPlayed)

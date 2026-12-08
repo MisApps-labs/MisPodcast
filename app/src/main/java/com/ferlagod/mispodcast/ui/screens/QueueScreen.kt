@@ -26,7 +26,8 @@ import androidx.compose.foundation.layout.FlowRow
 import com.ferlagod.mispodcast.util.ShareHelper
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.filled.SwipeLeft
+import androidx.compose.material.icons.filled.SwipeRight
+import androidx.compose.material.icons.filled.RemoveCircle
 import com.ferlagod.mispodcast.ui.components.HintIds
 import com.ferlagod.mispodcast.ui.components.OneTimeHint
 import androidx.compose.animation.AnimatedVisibility
@@ -78,7 +79,6 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ClearAll
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Headphones
@@ -651,7 +651,7 @@ fun QueueScreen(
                     OneTimeHint(
                         hintId = HintIds.QUEUE_SWIPE,
                         text = stringResource(R.string.hint_queue_swipe),
-                        icon = Icons.Filled.SwipeLeft,
+                        icon = Icons.Filled.SwipeRight,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
                     )
                 }
@@ -688,13 +688,12 @@ fun QueueScreen(
                     ) {
                         // 4. Deslizar con resorte: solo actúa si se suelta pasado el umbral
                         DeliberateSwipeBox(
-                            // Deslizar derecha: Marcar como reproducido y eliminar de la cola
+                            // Mismos gestos que en el resto de listas: derecha = cola, izquierda = escuchado
                             onSwipeStartToEnd = {
-                                podcastViewModel.swipeMarkPlayedAndRemoveFromQueue(item.episode.id)
-                            },
-                            // Deslizar izquierda: Eliminar de la cola
-                            onSwipeEndToStart = {
                                 podcastViewModel.swipeRemoveFromQueue(item.episode.id)
+                            },
+                            onSwipeEndToStart = {
+                                podcastViewModel.swipeMarkPlayedAndRemoveFromQueue(item.episode.id)
                             },
                             dismissOnAction = true,
                             backgroundContent = { direction, armed ->
@@ -702,8 +701,8 @@ fun QueueScreen(
                                 val isEndToStart = direction == SwipeToDismissBoxValue.EndToStart
 
                                 val backgroundColor = when {
-                                    isStartToEnd -> AccentGreen
-                                    isEndToStart -> AccentRed
+                                    isStartToEnd -> AccentRed
+                                    isEndToStart -> AccentGreen
                                     else -> Color.Transparent
                                 }
 
@@ -721,29 +720,29 @@ fun QueueScreen(
                                 ) {
                                     if (isStartToEnd) {
                                         Icon(
-                                            imageVector = Icons.Filled.CheckCircle,
-                                            contentDescription = stringResource(R.string.mark_as_played),
+                                            imageVector = Icons.Filled.RemoveCircle,
+                                            contentDescription = null,
                                             tint = Color.White,
                                             modifier = Modifier.size(24.dp)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = stringResource(R.string.wrapped_stat_completed),
+                                            text = stringResource(R.string.remove_from_queue),
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.labelMedium
                                         )
                                     } else if (isEndToStart) {
                                         Text(
-                                            text = stringResource(R.string.delete_download),
+                                            text = stringResource(R.string.mark_played_short),
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.labelMedium
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Icon(
-                                            imageVector = Icons.Filled.Delete,
-                                            contentDescription = stringResource(R.string.remove_from_queue),
+                                            imageVector = Icons.Filled.CheckCircle,
+                                            contentDescription = null,
                                             tint = Color.White,
                                             modifier = Modifier.size(24.dp)
                                         )

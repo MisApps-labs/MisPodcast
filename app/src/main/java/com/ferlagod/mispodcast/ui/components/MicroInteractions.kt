@@ -55,6 +55,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RemoveCircle
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -98,6 +100,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ferlagod.mispodcast.R
 import com.ferlagod.mispodcast.ui.theme.AccentGreen
+import com.ferlagod.mispodcast.ui.theme.AccentRed
 import com.ferlagod.mispodcast.ui.theme.RoyalBlueLight
 import com.ferlagod.mispodcast.ui.theme.readableContentColor
 
@@ -403,13 +406,15 @@ fun DeliberateSwipeBox(
 }
 
 /**
- * Envoltorio deslizable (Swipe-to-action) para filas de episodios:
- * - Deslizar a la derecha (StartToEnd): Añadir a la cola.
- * - Deslizar a la izquierda (EndToStart): Marcar como completado/escuchado.
+ * Envoltorio deslizable (Swipe-to-action) para filas de episodios, con los mismos gestos en toda la app:
+ * - Deslizar a la derecha (StartToEnd): añadir a la cola, o quitarlo si ya está ([inQueue]).
+ * - Deslizar a la izquierda (EndToStart): marcar como escuchado, o como no escuchado si ya lo está.
  * La fila vuelve a su sitio tras la acción; ver [DeliberateSwipeBox].
  */
 @Composable
 fun SwipeableEpisodeRow(
+    isPlayed: Boolean,
+    inQueue: Boolean,
     onSwipeToQueue: () -> Unit,
     onSwipeToComplete: () -> Unit,
     modifier: Modifier = Modifier,
@@ -421,13 +426,23 @@ fun SwipeableEpisodeRow(
         modifier = modifier,
         backgroundContent = { direction, armed ->
             val (bgColor, icon, label, alignment) = when (direction) {
-                SwipeToDismissBoxValue.StartToEnd -> Quadruple(
+                SwipeToDismissBoxValue.StartToEnd -> if (inQueue) Quadruple(
+                    AccentRed,
+                    Icons.Filled.RemoveCircle,
+                    stringResource(R.string.remove_from_queue),
+                    Alignment.CenterStart
+                ) else Quadruple(
                     RoyalBlueLight,
                     Icons.AutoMirrored.Filled.QueueMusic,
                     stringResource(R.string.add_to_queue),
                     Alignment.CenterStart
                 )
-                SwipeToDismissBoxValue.EndToStart -> Quadruple(
+                SwipeToDismissBoxValue.EndToStart -> if (isPlayed) Quadruple(
+                    MaterialTheme.colorScheme.outline,
+                    Icons.Filled.Replay,
+                    stringResource(R.string.mark_unplayed_short),
+                    Alignment.CenterEnd
+                ) else Quadruple(
                     AccentGreen,
                     Icons.Filled.CheckCircle,
                     stringResource(R.string.mark_played_short),

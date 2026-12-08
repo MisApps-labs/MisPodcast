@@ -170,6 +170,7 @@ internal fun LazyListScope.episodesListContent(
     episodeFilter: EpisodeFilter,
     onFilterChange: (EpisodeFilter) -> Unit,
     downloadStates: Map<String, EpisodeDownloadState>,
+    queuedEpisodeIds: Set<String>,
     isPlaying: Boolean,
     currentEpisodePlaying: EpisodeEntity?,
     podcastViewModel: PodcastViewModel,
@@ -340,9 +341,12 @@ internal fun LazyListScope.episodesListContent(
             val isThisPlaying = currentEpisodePlaying?.id == episode.id && isPlaying
             val downloadState = downloadStates[episode.id] ?: podcastViewModel.getEpisodeDownloadState(episode)
 
+            val inQueue = episode.id in queuedEpisodeIds
             SwipeableEpisodeRow(
+                isPlayed = episode.isPlayed,
+                inQueue = inQueue,
                 onSwipeToQueue = {
-                    podcastViewModel.swipeAddToQueue(episode.id)
+                    podcastViewModel.swipeToggleQueue(episode.id, inQueue)
                 },
                 onSwipeToComplete = {
                     podcastViewModel.swipeTogglePlayed(episode.id, episode.isPlayed)

@@ -185,6 +185,7 @@ fun PodcastDetailScreen(
     val episodesFlow = remember(effectivePodcastId) { podcastViewModel.getEpisodesForPodcastFlow(effectivePodcastId) }
     val roomEpisodes by episodesFlow.collectAsState(initial = emptyList())
     val downloadStates by podcastViewModel.downloadStates.collectAsState()
+    val queuedEpisodeIds by podcastViewModel.queuedEpisodeIds.collectAsState()
 
     // 2. Estados para descarga y parseo de feed en tiempo real con RssFeedParser o rescaneo de carpeta local
     var isLoadingFeed by remember { mutableStateOf(false) }
@@ -548,6 +549,7 @@ fun PodcastDetailScreen(
                                         episodeFilter = episodeFilter,
                                         onFilterChange = { episodeFilter = it },
                                         downloadStates = downloadStates,
+                                        queuedEpisodeIds = queuedEpisodeIds,
                                         isPlaying = isPlaying,
                                         currentEpisodePlaying = currentEpisodePlaying,
                                         podcastViewModel = podcastViewModel,
@@ -605,6 +607,7 @@ fun PodcastDetailScreen(
                                     episodeFilter = episodeFilter,
                                     onFilterChange = { episodeFilter = it },
                                     downloadStates = downloadStates,
+                                    queuedEpisodeIds = queuedEpisodeIds,
                                     isPlaying = isPlaying,
                                     currentEpisodePlaying = currentEpisodePlaying,
                                     podcastViewModel = podcastViewModel,

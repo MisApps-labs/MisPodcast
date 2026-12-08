@@ -191,6 +191,7 @@ fun HomeScreen(
     val isRefreshing by podcastViewModel.isRefreshing.collectAsState()
     val newReleases by podcastViewModel.newReleases.collectAsState()
     val queue by podcastViewModel.queue.collectAsState()
+    val queuedEpisodeIds by podcastViewModel.queuedEpisodeIds.collectAsState()
     val history by podcastViewModel.history.collectAsState()
     val currentPlayingEpisode by playerViewModel.currentEpisode.collectAsState()
     val isPlaying by playerViewModel.isPlaying.collectAsState()
@@ -847,9 +848,12 @@ fun HomeScreen(
                         (item.episode.currentPositionMs.toFloat() / item.episode.duration.toFloat()).coerceIn(0f, 1f)
                     } else 0f
 
+                    val inQueue = item.episode.id in queuedEpisodeIds
                     SwipeableEpisodeRow(
+                        isPlayed = item.episode.isPlayed,
+                        inQueue = inQueue,
                         onSwipeToQueue = {
-                            podcastViewModel.swipeAddToQueue(item.episode.id)
+                            podcastViewModel.swipeToggleQueue(item.episode.id, inQueue)
                         },
                         onSwipeToComplete = {
                             podcastViewModel.swipeTogglePlayed(item.episode.id, item.episode.isPlayed)

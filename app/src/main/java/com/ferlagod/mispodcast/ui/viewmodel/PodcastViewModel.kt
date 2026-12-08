@@ -137,6 +137,11 @@ class PodcastViewModel @JvmOverloads constructor(
     val queue: StateFlow<List<QueueEpisodeItem>> = repository.getQueue()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** Ids de los episodios en la cola, para saber qué hace el gesto de deslizar en cada fila. */
+    val queuedEpisodeIds: StateFlow<Set<String>> = queue
+        .map { items -> items.mapTo(HashSet()) { it.episode.id } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
     val queueEpisodes: StateFlow<List<EpisodeEntity>> = repository.getQueueEpisodes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -465,6 +470,10 @@ class PodcastViewModel @JvmOverloads constructor(
         performUndoable(episodeId, UiText.Res(R.string.toast_added_to_queue)) {
             repository.addEpisodeToQueue(episodeId)
         }
+
+    /** Deslizar a la derecha en cualquier lista: añade a la cola o, si ya estaba, lo quita. */
+    fun swipeToggleQueue(episodeId: String, inQueue: Boolean) =
+        if (inQueue) swipeRemoveFromQueue(episodeId) else swipeAddToQueue(episodeId)
 
     fun swipeTogglePlayed(episodeId: String, currentStatus: Boolean) =
         performUndoable(
