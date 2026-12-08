@@ -28,7 +28,6 @@ import android.os.Build
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
@@ -49,6 +48,7 @@ import androidx.media3.session.SessionResult
 import com.ferlagod.mispodcast.MainActivity
 import com.ferlagod.mispodcast.R
 import com.ferlagod.mispodcast.data.local.PodcastDatabase
+import com.ferlagod.mispodcast.data.preferences.NavigationPromptBehavior
 import com.ferlagod.mispodcast.data.preferences.UserPreferencesManager
 import com.ferlagod.mispodcast.data.remote.api.ApplePodcastSearchService
 import com.ferlagod.mispodcast.data.remote.parser.RssFeedParser
@@ -221,6 +221,19 @@ class PodcastPlaybackService : MediaLibraryService() {
                 .collect { preloadOnlyOnUnmetered = it }
         }
         serviceScope.launch {
+            // Indicaciones de Maps/Waze (también en Android Auto): pausar o atenuar. ExoPlayer
+            // vuelve a pedir el foco de audio con los atributos nuevos (setWillPauseWhenDucked)
+            preferencesManager.userSettingsFlow
+                .map { it.navigationPromptBehavior }
+                .distinctUntilChanged()
+                .collect { behavior ->
+                    val attributes = AudioFocusPolicy.audioAttributesFor(behavior)
+                    if (player.audioAttributes != attributes) {
+                        player.setAudioAttributes(attributes, /* handleAudioFocus = */ true)
+                    }
+                }
+        }
+        serviceScope.launch {
             preferencesManager.userSettingsFlow
                 .map { s ->
                     ServiceSettings(
@@ -280,10 +293,9 @@ class PodcastPlaybackService : MediaLibraryService() {
     }
 
     private fun initializePlayer() {
-        val audioAttributes = AudioAttributes.Builder()
-            .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
-            .setUsage(C.USAGE_MEDIA)
-            .build()
+        // Por defecto, pausar durante las indicaciones de navegación; observeUserSettings()
+        // aplica la opción guardada en cuanto se lee la preferencia
+        val audioAttributes = AudioFocusPolicy.audioAttributesFor(NavigationPromptBehavior.PAUSE)
 
         val renderersFactory = object : androidx.media3.exoplayer.DefaultRenderersFactory(this) {
             override fun buildAudioSink(

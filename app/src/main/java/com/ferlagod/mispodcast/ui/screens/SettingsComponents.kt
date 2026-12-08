@@ -221,7 +221,8 @@ internal fun <T> SettingsDropdownRow(
     currentValue: String,
     options: List<T>,
     onSelect: (T) -> Unit,
-    formatOption: (T) -> String
+    formatOption: (T) -> String,
+    subtitle: String? = null
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -239,12 +240,20 @@ internal fun <T> SettingsDropdownRow(
             modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.width(14.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Spacer(modifier = Modifier.width(12.dp))
         Box {
             Surface(

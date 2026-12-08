@@ -380,6 +380,10 @@
     <string name="voice_boost_level">Voice boost level</string>
     <string name="mono_mode_title">Mono mode (single earbud)</string>
     <string name="mono_mode_sub">Combines both channels into one</string>
+    <string name="nav_prompt_title">Navigation prompts</string>
+    <string name="nav_prompt_sub">Maps, Waze… on the phone or in Android Auto</string>
+    <string name="nav_prompt_pause">Pause and resume</string>
+    <string name="nav_prompt_duck">Lower the volume</string>
     <string name="auto_enqueue_disabled">Disabled (manual)</string>
     <string name="auto_enqueue_top">Top of the queue (Up Next)</string>
     <string name="auto_enqueue_bottom">End of the queue</string>

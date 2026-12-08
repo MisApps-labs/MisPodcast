@@ -380,6 +380,10 @@
     <string name="voice_boost_level">Nivel de amplificación de voz</string>
     <string name="mono_mode_title">Modo mono (un solo auricular)</string>
     <string name="mono_mode_sub">Combina ambos canales en uno</string>
+    <string name="nav_prompt_title">Indicaciones de navegación</string>
+    <string name="nav_prompt_sub">Maps, Waze… en el móvil o en Android Auto</string>
+    <string name="nav_prompt_pause">Pausar y reanudar</string>
+    <string name="nav_prompt_duck">Bajar el volumen</string>
     <string name="auto_enqueue_disabled">Desactivado (manual)</string>
     <string name="auto_enqueue_top">Al principio de la cola (Siguiente / Up Next)</string>
     <string name="auto_enqueue_bottom">Al final de la cola</string>

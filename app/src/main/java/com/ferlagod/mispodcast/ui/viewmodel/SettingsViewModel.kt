@@ -175,6 +175,10 @@ class SettingsViewModel @JvmOverloads constructor(
         viewModelScope.launch { preferencesManager.setMonoAudioEnabled(enabled) }
     }
 
+    fun setNavigationPromptBehavior(behavior: com.ferlagod.mispodcast.data.preferences.NavigationPromptBehavior) {
+        viewModelScope.launch { preferencesManager.setNavigationPromptBehavior(behavior) }
+    }
+
     fun setAutoDownloadNewEpisodes(enabled: Boolean) {
         viewModelScope.launch { preferencesManager.setAutoDownloadNewEpisodes(enabled) }
     }

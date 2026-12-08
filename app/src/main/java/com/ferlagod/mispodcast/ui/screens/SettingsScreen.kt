@@ -64,6 +64,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
@@ -120,6 +121,7 @@ import com.ferlagod.mispodcast.R
 import com.ferlagod.mispodcast.data.preferences.AppLanguageOption
 import com.ferlagod.mispodcast.data.preferences.AppThemeMode
 import com.ferlagod.mispodcast.data.preferences.EpisodeCheckFrequency
+import com.ferlagod.mispodcast.data.preferences.NavigationPromptBehavior
 import com.ferlagod.mispodcast.ui.viewmodel.PodcastViewModel
 import com.ferlagod.mispodcast.ui.viewmodel.SettingsViewModel
 import java.text.SimpleDateFormat
@@ -460,6 +462,20 @@ fun SettingsScreen(
                             subtitle = stringResource(R.string.mono_mode_sub),
                             checked = settings.monoAudioEnabled,
                             onCheckedChange = { settingsViewModel.setMonoAudioEnabled(it) }
+                        )
+
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+
+                        // Indicaciones de navegación (Maps, Waze… también en Android Auto): pausar o atenuar
+                        val navPromptLabels = NavigationPromptBehavior.entries.associateWith { stringResource(it.titleRes) }
+                        SettingsDropdownRow(
+                            icon = Icons.Filled.Navigation,
+                            title = stringResource(R.string.nav_prompt_title),
+                            subtitle = stringResource(R.string.nav_prompt_sub),
+                            currentValue = navPromptLabels.getValue(settings.navigationPromptBehavior),
+                            options = NavigationPromptBehavior.entries,
+                            onSelect = { settingsViewModel.setNavigationPromptBehavior(it) },
+                            formatOption = { navPromptLabels.getValue(it) }
                         )
 
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)

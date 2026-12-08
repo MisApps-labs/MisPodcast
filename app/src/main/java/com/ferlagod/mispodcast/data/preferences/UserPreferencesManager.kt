@@ -92,6 +92,22 @@ enum class EpisodeCheckFrequency(
 }
 
 /**
+ * Qué hace el podcast cuando otra app pide el foco de audio de forma breve y «atenuable», como las
+ * indicaciones por voz de Google Maps o Waze (también en Android Auto).
+ */
+enum class NavigationPromptBehavior(@get:StringRes val titleRes: Int) {
+    /** Pausa durante la indicación y reanuda al terminar: no se pierde ni una frase. */
+    PAUSE(R.string.nav_prompt_pause),
+    /** Baja el volumen del podcast durante la indicación sin detenerlo. */
+    DUCK(R.string.nav_prompt_duck);
+
+    companion object {
+        fun fromName(name: String?): NavigationPromptBehavior =
+            entries.firstOrNull { it.name == name } ?: PAUSE
+    }
+}
+
+/**
  * Modelo inmutable que agrupa la totalidad de ajustes configurados por el usuario.
  */
 data class UserSettings(
@@ -116,6 +132,7 @@ data class UserSettings(
     val voiceBoostEnabled: Boolean = false,
     val voiceBoostGainMb: Int = 800,
     val monoAudioEnabled: Boolean = false,
+    val navigationPromptBehavior: NavigationPromptBehavior = NavigationPromptBehavior.PAUSE,
     val defaultAutoEnqueueRule: String = "DISABLED",
     val useDynamicColor: Boolean = false,
     val subscriptionSortOption: SubscriptionSortOption = SubscriptionSortOption.RECENTLY_SUBSCRIBED,
@@ -156,6 +173,7 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_VOICE_BOOST_ENABLED = booleanPreferencesKey("voice_boost_enabled")
         private val KEY_VOICE_BOOST_GAIN_MB = intPreferencesKey("voice_boost_gain_mb")
         private val KEY_MONO_AUDIO_ENABLED = booleanPreferencesKey("mono_audio_enabled")
+        private val KEY_NAVIGATION_PROMPT_BEHAVIOR = stringPreferencesKey("navigation_prompt_behavior")
         private val KEY_DEFAULT_AUTO_ENQUEUE_RULE = stringPreferencesKey("default_auto_enqueue_rule")
         private val KEY_SUBSCRIPTION_SORT_OPTION = stringPreferencesKey("subscription_sort_option")
         private val KEY_LAST_SYNC = longPreferencesKey("last_sync_timestamp")
@@ -216,6 +234,7 @@ class UserPreferencesManager(private val context: Context) {
             voiceBoostEnabled = preferences[KEY_VOICE_BOOST_ENABLED] ?: false,
             voiceBoostGainMb = preferences[KEY_VOICE_BOOST_GAIN_MB] ?: 800,
             monoAudioEnabled = preferences[KEY_MONO_AUDIO_ENABLED] ?: false,
+            navigationPromptBehavior = NavigationPromptBehavior.fromName(preferences[KEY_NAVIGATION_PROMPT_BEHAVIOR]),
             defaultAutoEnqueueRule = preferences[KEY_DEFAULT_AUTO_ENQUEUE_RULE] ?: "DISABLED",
             useDynamicColor = preferences[KEY_USE_DYNAMIC_COLOR] ?: false,
             subscriptionSortOption = SubscriptionSortOption.fromName(preferences[KEY_SUBSCRIPTION_SORT_OPTION]),
@@ -300,6 +319,10 @@ class UserPreferencesManager(private val context: Context) {
 
     suspend fun setMonoAudioEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_MONO_AUDIO_ENABLED] = enabled }
+    }
+
+    suspend fun setNavigationPromptBehavior(behavior: NavigationPromptBehavior) {
+        context.dataStore.edit { it[KEY_NAVIGATION_PROMPT_BEHAVIOR] = behavior.name }
     }
 
     suspend fun setDefaultAutoEnqueueRule(rule: String) {

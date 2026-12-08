@@ -378,6 +378,10 @@
     <string name="voice_boost_level">Stärke der Stimmverstärkung</string>
     <string name="mono_mode_title">Mono-Modus (ein Ohrhörer)</string>
     <string name="mono_mode_sub">Fasst beide Kanäle zu einem zusammen</string>
+    <string name="nav_prompt_title">Navigationsansagen</string>
+    <string name="nav_prompt_sub">Maps, Waze … auf dem Handy oder in Android Auto</string>
+    <string name="nav_prompt_pause">Pausieren und fortsetzen</string>
+    <string name="nav_prompt_duck">Lautstärke senken</string>
     <string name="auto_enqueue_disabled">Deaktiviert (manuell)</string>
     <string name="auto_enqueue_top">Anfang der Warteschlange (Up Next)</string>
     <string name="auto_enqueue_bottom">Ende der Warteschlange</string>
