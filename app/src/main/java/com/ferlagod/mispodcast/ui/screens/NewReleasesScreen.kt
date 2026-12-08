@@ -130,6 +130,11 @@ fun NewReleasesScreen(
     val queue by podcastViewModel.queue.collectAsState()
     val currentPlayingEpisode by playerViewModel.currentEpisode.collectAsState()
     val isPlaying by playerViewModel.isPlaying.collectAsState()
+    var episodeFilter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(EpisodeFilter.ALL) }
+    val filteredReleases = remember(newReleases, downloadStates, episodeFilter) {
+        if (episodeFilter == EpisodeFilter.ALL) newReleases
+        else newReleases.filter { episodeFilter.matches(it.episode, downloadStates[it.episode.id]) }
+    }
     val context = LocalContext.current
 
     // Ficha del episodio abierta al pulsar su título
@@ -299,6 +304,33 @@ fun NewReleasesScreen(
                 }
             }
         } else {
+            item(key = "new_releases_filters") {
+                androidx.compose.foundation.lazy.LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                ) {
+                    items(EpisodeFilter.entries.size) { index ->
+                        val filter = EpisodeFilter.entries[index]
+                        androidx.compose.material3.FilterChip(
+                            selected = episodeFilter == filter,
+                            onClick = { episodeFilter = filter },
+                            label = { Text(stringResource(filter.labelRes)) }
+                        )
+                    }
+                }
+            }
+            if (filteredReleases.isEmpty()) {
+                item(key = "new_releases_filter_empty") {
+                    Text(
+                        text = stringResource(R.string.no_episodes_match_filter, stringResource(episodeFilter.labelRes)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(40.dp)
+                    )
+                }
+            }
             item(key = "hint_episode_swipe") {
                 OneTimeHint(
                     hintId = HintIds.EPISODE_SWIPE,
@@ -307,7 +339,7 @@ fun NewReleasesScreen(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
                 )
             }
-            items(newReleases, key = { it.episode.id }) { item ->
+            items(filteredReleases, key = { it.episode.id }) { item ->
                 val downloadState = downloadStates[item.episode.id] ?: podcastViewModel.getEpisodeDownloadState(item.episode)
                 val inQueue = remember(queue, item.episode.id) {
                     queue.any { it.episode.id == item.episode.id }
