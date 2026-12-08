@@ -790,4 +790,11 @@
     <string name="add_to_queue_end">Ajouter à la fin de la file</string>
     <string name="action_go_to_podcast">Aller au podcast</string>
     <string name="action_episode_details">Détails de l\'épisode</string>
+    <string name="player_origin_now_playing">En cours de lecture</string>
+    <string name="player_origin_queue_last">De votre file · le dernier</string>
+    <plurals name="player_origin_queue">
+        <item quantity="one">De votre file · %d autre</item>
+        <item quantity="many">De votre file · %d autres</item>
+        <item quantity="other">De votre file · %d autres</item>
+    </plurals>
 </resources>

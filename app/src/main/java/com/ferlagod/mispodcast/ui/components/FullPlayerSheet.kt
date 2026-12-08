@@ -18,6 +18,11 @@
 
 package com.ferlagod.mispodcast.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -235,7 +240,12 @@ fun FullPlayerSheet(
             sheetState = sheetState,
             containerColor = playerBackgroundColor,
             contentColor = playerContentColor,
-            tonalElevation = 0.dp
+            tonalElevation = 0.dp,
+            // Ocupa toda la pantalla: el fondo desenfocado llega bajo la barra de estado (antes
+            // quedaba una franja negra con el asa) y se cierra con ⌄ o deslizando hacia abajo
+            dragHandle = null,
+            shape = RectangleShape,
+            contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
         ) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -246,8 +256,8 @@ fun FullPlayerSheet(
                 val isCompact = maxWidth < 360.dp || maxHeight < 680.dp
                 val horizontalPadding = if (isCompact) 16.dp else 22.dp
                 val playButtonSize = if (isCompact) 60.dp else 72.dp
-                val skipButtonSize = if (isCompact) 46.dp else 54.dp
-                val skipIconSize = if (isCompact) 30.dp else 36.dp
+                val skipButtonSize = if (isCompact) 52.dp else 64.dp
+                val skipIconSize = if (isCompact) 34.dp else 42.dp
                 // Alto aproximado del resto de elementos (barra, títulos, slider, controles, fila inferior)
                 val reservedHeight = (if (isCompact) 360.dp else 410.dp) + (if (chapters.isNotEmpty()) 56.dp else 0.dp)
                 val artworkSize = minOf(
@@ -292,486 +302,501 @@ fun FullPlayerSheet(
                 )
 
                 // 2. CONTENIDO PRINCIPAL SCROLLABLE
+                val screenHeight = maxHeight
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
+                        .heightIn(min = screenHeight)
+                        .statusBarsPadding()
                         .padding(horizontal = horizontalPadding, vertical = 4.dp)
                         .navigationBarsPadding(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // BARRA SUPERIOR: Solo botón de cerrar (⌄) y menú de opciones (⋮)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = onDismiss) {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = stringResource(R.string.player_close_description),
-                                tint = playerContentColor.copy(alpha = 0.9f),
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-
-                        // Indicador de "En reproducción"
-                        Text(
-                            text = podcastTitle,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = playerContentColor.copy(alpha = 0.7f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 12.dp),
-                            textAlign = TextAlign.Center
-                        )
-
-                        Box {
-                            IconButton(onClick = { showMoreMenu = true }) {
+                    // Dos bloques: portada y títulos arriba; progreso y controles abajo, al alcance del
+                    // pulgar. El espacio que sobra en pantallas altas queda entre ambos.
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        // BARRA SUPERIOR: Solo botón de cerrar (⌄) y menú de opciones (⋮)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = onDismiss) {
                                 Icon(
-                                    imageVector = Icons.Filled.MoreVert,
-                                    contentDescription = stringResource(R.string.nav_more_options),
+                                    imageVector = Icons.Filled.KeyboardArrowDown,
+                                    contentDescription = stringResource(R.string.player_close_description),
                                     tint = playerContentColor.copy(alpha = 0.9f),
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(32.dp)
                                 )
                             }
-                            DropdownMenu(
-                                expanded = showMoreMenu,
-                                onDismissRequest = { showMoreMenu = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.audio_effects_menu)) },
-                                    leadingIcon = {
-                                        Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = accentColor)
-                                    },
-                                    onClick = {
-                                        showMoreMenu = false
-                                        showAudioEffectsSheet = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.player_transcript_description)) },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Filled.Subtitles,
-                                            contentDescription = null,
-                                            tint = if (hasTranscript) accentColor else LocalContentColor.current
-                                        )
-                                    },
-                                    enabled = hasTranscript,
-                                    onClick = {
-                                        showMoreMenu = false
-                                        showTranscriptSheet = true
-                                    },
-                                    modifier = Modifier.testTag("player_transcript")
-                                )
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.player_share_episode)) },
-                                    leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
-                                    onClick = {
-                                        showMoreMenu = false
-                                        playerViewModel.shareCurrentEpisode(context, fromCurrentPosition = false)
-                                    },
-                                    modifier = Modifier.testTag("player_share_episode")
-                                )
-                                if (currentPosMs >= 1000L) {
+
+                            // De dónde sale lo que suena (el nombre del podcast ya está bajo el título)
+                            val playingFromQueue = queueEpisodes.any { it.id == currentEpisode?.id }
+                            val upNextCount = queueEpisodes.count { it.id != currentEpisode?.id }
+                            Text(
+                                text = when {
+                                    !playingFromQueue -> stringResource(R.string.player_origin_now_playing)
+                                    upNextCount == 0 -> stringResource(R.string.player_origin_queue_last)
+                                    else -> pluralStringResource(R.plurals.player_origin_queue, upNextCount, upNextCount)
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = playerContentColor.copy(alpha = 0.7f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 12.dp),
+                                textAlign = TextAlign.Center
+                            )
+
+                            Box {
+                                IconButton(onClick = { showMoreMenu = true }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MoreVert,
+                                        contentDescription = stringResource(R.string.nav_more_options),
+                                        tint = playerContentColor.copy(alpha = 0.9f),
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showMoreMenu,
+                                    onDismissRequest = { showMoreMenu = false }
+                                ) {
                                     DropdownMenuItem(
-                                        text = {
-                                            Text(stringResource(R.string.player_share_from_time, ShareHelper.formatTimestamp(currentPosMs)))
+                                        text = { Text(stringResource(R.string.audio_effects_menu)) },
+                                        leadingIcon = {
+                                            Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = accentColor)
                                         },
-                                        leadingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null) },
                                         onClick = {
                                             showMoreMenu = false
-                                            playerViewModel.shareCurrentEpisode(context, fromCurrentPosition = true)
+                                            showAudioEffectsSheet = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.player_transcript_description)) },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.Filled.Subtitles,
+                                                contentDescription = null,
+                                                tint = if (hasTranscript) accentColor else LocalContentColor.current
+                                            )
                                         },
-                                        modifier = Modifier.testTag("player_share_from_time")
+                                        enabled = hasTranscript,
+                                        onClick = {
+                                            showMoreMenu = false
+                                            showTranscriptSheet = true
+                                        },
+                                        modifier = Modifier.testTag("player_transcript")
+                                    )
+                                    HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.player_share_episode)) },
+                                        leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
+                                        onClick = {
+                                            showMoreMenu = false
+                                            playerViewModel.shareCurrentEpisode(context, fromCurrentPosition = false)
+                                        },
+                                        modifier = Modifier.testTag("player_share_episode")
+                                    )
+                                    if (currentPosMs >= 1000L) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(stringResource(R.string.player_share_from_time, ShareHelper.formatTimestamp(currentPosMs)))
+                                            },
+                                            leadingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null) },
+                                            onClick = {
+                                                showMoreMenu = false
+                                                playerViewModel.shareCurrentEpisode(context, fromCurrentPosition = true)
+                                            },
+                                            modifier = Modifier.testTag("player_share_from_time")
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 8.dp))
+
+                        // PORTADA GRANDE (adaptada al ancho y alto disponibles) con escala animada al pausar y gesto de deslizamiento
+                        Box(
+                            modifier = Modifier
+                                .size(artworkSize)
+                                .scale(artworkScale)
+                                .offset { IntOffset(animatedSwipeOffsetX.roundToInt(), 0) }
+                                .draggable(
+                                    orientation = Orientation.Horizontal,
+                                    state = rememberDraggableState { delta ->
+                                        val wasArmed = abs(swipeOffsetX) >= artworkSwipeThresholdPx
+                                        swipeOffsetX = (swipeOffsetX + delta * 0.6f).coerceIn(-maxArtworkSwipePx, maxArtworkSwipePx)
+                                        if (!wasArmed && abs(swipeOffsetX) >= artworkSwipeThresholdPx) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                        }
+                                    },
+                                    onDragStopped = {
+                                        if (swipeOffsetX >= artworkSwipeThresholdPx) {
+                                            // Gesto hacia la derecha: reanudar / repetir
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            playerViewModel.seekBack()
+                                        } else if (swipeOffsetX <= -artworkSwipeThresholdPx) {
+                                            // Gesto hacia la izquierda: siguiente episodio si existe en la cola
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            val nextInQueue = queueEpisodes.firstOrNull()
+                                            if (nextInQueue != null) {
+                                                playerViewModel.playEpisode(
+                                                    nextInQueue,
+                                                    podcastTitle,
+                                                    nextInQueue.imageUrl.ifBlank { podcastArtworkUrl }
+                                                )
+                                            } else {
+                                                playerViewModel.seekForward()
+                                            }
+                                        }
+                                        swipeOffsetX = 0f
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            // Halo suave con el color dominante
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize(0.92f)
+                                    .shadow(
+                                        elevation = 28.dp,
+                                        shape = RoundedCornerShape(26.dp),
+                                        ambientColor = dominantArtworkColor,
+                                        spotColor = dominantArtworkColor
+                                    )
+                            )
+
+                            Card(
+                                shape = RoundedCornerShape(24.dp),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                if (artworkUrl.isNotBlank()) {
+                                    AsyncImage(
+                                        model = artworkUrl,
+                                        contentDescription = stringResource(R.string.player_cover_description),
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    PodcastArtworkPlaceholder(
+                                        title = podcastTitle,
+                                        modifier = Modifier.fillMaxSize(),
+                                        iconSize = 80.dp
                                     )
                                 }
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 8.dp))
+                        Spacer(modifier = Modifier.height(if (isCompact) 12.dp else 18.dp))
 
-                    // PORTADA GRANDE (adaptada al ancho y alto disponibles) con escala animada al pausar y gesto de deslizamiento
-                    Box(
-                        modifier = Modifier
-                            .size(artworkSize)
-                            .scale(artworkScale)
-                            .offset { IntOffset(animatedSwipeOffsetX.roundToInt(), 0) }
-                            .draggable(
-                                orientation = Orientation.Horizontal,
-                                state = rememberDraggableState { delta ->
-                                    val wasArmed = abs(swipeOffsetX) >= artworkSwipeThresholdPx
-                                    swipeOffsetX = (swipeOffsetX + delta * 0.6f).coerceIn(-maxArtworkSwipePx, maxArtworkSwipePx)
-                                    if (!wasArmed && abs(swipeOffsetX) >= artworkSwipeThresholdPx) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                    }
-                                },
-                                onDragStopped = {
-                                    if (swipeOffsetX >= artworkSwipeThresholdPx) {
-                                        // Gesto hacia la derecha: reanudar / repetir
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        playerViewModel.seekBack()
-                                    } else if (swipeOffsetX <= -artworkSwipeThresholdPx) {
-                                        // Gesto hacia la izquierda: siguiente episodio si existe en la cola
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        val nextInQueue = queueEpisodes.firstOrNull()
-                                        if (nextInQueue != null) {
-                                            playerViewModel.playEpisode(
-                                                nextInQueue,
-                                                podcastTitle,
-                                                nextInQueue.imageUrl.ifBlank { podcastArtworkUrl }
-                                            )
-                                        } else {
-                                            playerViewModel.seekForward()
-                                        }
-                                    }
-                                    swipeOffsetX = 0f
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        // Halo suave con el color dominante
-                        Box(
+                        // TÍTULO DEL EPISODIO Y PODCAST
+                        Text(
+                            text = currentEpisode?.title ?: stringResource(R.string.episode_fallback),
+                            style = (if (isCompact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
+                                .copy(fontWeight = FontWeight.Bold),
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            color = playerContentColor,
                             modifier = Modifier
-                                .fillMaxSize(0.92f)
-                                .shadow(
-                                    elevation = 28.dp,
-                                    shape = RoundedCornerShape(26.dp),
-                                    ambientColor = dominantArtworkColor,
-                                    spotColor = dominantArtworkColor
-                                )
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = podcastTitle,
+                            style = if (isCompact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                            color = accentColor,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp)
                         )
 
-                        Card(
-                            shape = RoundedCornerShape(24.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            if (artworkUrl.isNotBlank()) {
-                                AsyncImage(
-                                    model = artworkUrl,
-                                    contentDescription = stringResource(R.string.player_cover_description),
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                PodcastArtworkPlaceholder(
-                                    title = podcastTitle,
-                                    modifier = Modifier.fillMaxSize(),
-                                    iconSize = 80.dp
-                                )
+                        // CHIP DE CAPÍTULO INTERACTIVO CON SALTOS (si tiene capítulos)
+                        if (chapters.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = accentColor.copy(alpha = 0.22f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showChaptersSheet = true }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            playerViewModel.seekToPreviousChapter()
+                                        },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.SkipPrevious,
+                                            contentDescription = stringResource(R.string.player_prev_chapter_description),
+                                            tint = accentColor,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(horizontal = 6.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        val currentIdx = currentChapter?.let { chapters.indexOf(it) } ?: -1
+                                        val chapterIndexText = if (currentIdx >= 0) stringResource(R.string.chapter_index_format, currentIdx + 1, chapters.size) else stringResource(R.string.chapters_count, chapters.size)
+                                        Text(
+                                            text = currentChapter?.title ?: stringResource(R.string.chapter_fallback),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = playerContentColor,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = chapterIndexText,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = playerContentColor.copy(alpha = 0.7f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+
+                                    IconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            playerViewModel.seekToNextChapter()
+                                        },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.SkipNext,
+                                            contentDescription = stringResource(R.string.player_next_chapter_description),
+                                            tint = accentColor,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(if (isCompact) 12.dp else 18.dp))
-
-                    // TÍTULO DEL EPISODIO Y PODCAST
-                    Text(
-                        text = currentEpisode?.title ?: stringResource(R.string.episode_fallback),
-                        style = (if (isCompact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
-                            .copy(fontWeight = FontWeight.Bold),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        color = playerContentColor,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = podcastTitle,
-                        style = if (isCompact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
-                        color = accentColor,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
-                    )
-
-                    // CHIP DE CAPÍTULO INTERACTIVO CON SALTOS (si tiene capítulos)
-                    if (chapters.isNotEmpty()) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Spacer(modifier = Modifier.height(10.dp))
+
+                        // 4. SLIDER ONDULADO MATERIAL 3 EXPRESSIVE CON MARCAS DE CAPÍTULOS
+                        val maxSlider = if (durationMs > 0) durationMs.toFloat() else 1f
+                        val currentPosFloat = currentPosMs.toFloat().coerceIn(0f, maxSlider)
+                        // Mientras se arrastra la barra, los tiempos muestran el destino en lugar de la posición real
+                        var scrubPosMs by remember { mutableStateOf<Long?>(null) }
+                        val shownPosMs = scrubPosMs ?: currentPosMs
+
+                        ExpressiveWavySlider(
+                            value = currentPosFloat,
+                            onValueChange = { playerViewModel.seekTo(it.toLong()) },
+                            valueRange = 0f..maxSlider,
+                            isPlaying = isPlaying,
+                            chapters = chapters,
+                            totalDurationMs = durationMs,
+                            waveColor = accentColor,
+                            trackColor = playerContentColor.copy(alpha = 0.22f),
+                            onScrub = { scrubPosMs = it?.toLong() },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        // Tiempos (actual y restante con cifras tabulares tnum)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = formatTime(shownPosMs),
+                                style = TabularTimeStyle.copy(color = playerContentColor.copy(alpha = 0.75f))
+                            )
+                            Text(
+                                text = "-" + formatTime(max(0L, durationMs - shownPosMs)),
+                                style = TabularTimeStyle.copy(color = playerContentColor.copy(alpha = 0.75f))
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(if (isCompact) 8.dp else 14.dp))
+
+                        // 5. CONTROLES DE TRANSPORTE PRINCIPALES: Retroceso, Play/Pause Squircle y Avance
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val backSec = userSettings.skipBackwardSeconds
+                            val forwardSec = userSettings.skipForwardSeconds
+
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    playerViewModel.seekBack()
+                                },
+                                modifier = Modifier.size(skipButtonSize)
+                            ) {
+                                Icon(
+                                    imageVector = when (backSec) {
+                                        5 -> Icons.Filled.Replay5
+                                        10 -> Icons.Filled.Replay10
+                                        30 -> Icons.Filled.Replay30
+                                        else -> Icons.Filled.FastRewind
+                                    },
+                                    contentDescription = stringResource(R.string.player_skip_backward_format, backSec),
+                                    modifier = Modifier.size(skipIconSize),
+                                    tint = playerContentColor
+                                )
+                            }
+
+                            // Botón central de Play / Pause con Squircle animado y respuesta háptica
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    playerViewModel.togglePlayPause()
+                                },
+                                modifier = Modifier
+                                    .size(playButtonSize)
+                                    .clip(RoundedCornerShape(playButtonCornerRadius))
+                                    .background(accentColor)
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                    contentDescription = stringResource(if (isPlaying) R.string.action_pause else R.string.action_play),
+                                    tint = onAccentColor,
+                                    modifier = Modifier.size(if (isCompact) 34.dp else 40.dp)
+                                )
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    playerViewModel.seekForward()
+                                },
+                                modifier = Modifier.size(skipButtonSize)
+                            ) {
+                                Icon(
+                                    imageVector = when (forwardSec) {
+                                        5 -> Icons.Filled.Forward5
+                                        10 -> Icons.Filled.Forward10
+                                        30 -> Icons.Filled.Forward30
+                                        else -> Icons.Filled.FastForward
+                                    },
+                                    contentDescription = stringResource(R.string.player_skip_forward_format, forwardSec),
+                                    modifier = Modifier.size(skipIconSize),
+                                    tint = playerContentColor
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(if (isCompact) 12.dp else 20.dp))
+
+                        // 6. FILA INFERIOR DE 5 ICONOS ESENCIALES (Velocidad, Temporizador, Clips, Notas, Cola)
+                        // Cada acción ocupa 1/5 del ancho para que las etiquetas no se recorten en pantallas estrechas
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = accentColor.copy(alpha = 0.22f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showChaptersSheet = true }
+                            shape = RoundedCornerShape(22.dp),
+                            color = playerContentColor.copy(alpha = 0.08f),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    .padding(horizontal = 4.dp, vertical = if (isCompact) 4.dp else 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                IconButton(
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        playerViewModel.seekToPreviousChapter()
-                                    },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.SkipPrevious,
-                                        contentDescription = stringResource(R.string.player_prev_chapter_description),
-                                        tint = accentColor,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                val idleIconTint = playerContentColor.copy(alpha = 0.85f)
+                                val idleLabelColor = playerContentColor.copy(alpha = 0.75f)
 
-                                Column(
+                                // 1. Selector de velocidad
+                                val speedActive = playbackSpeed != 1.0f
+                                PlayerToolButton(
+                                    icon = Icons.Filled.Speed,
+                                    contentDescription = stringResource(R.string.player_speed_description),
+                                    label = PlaybackController.formatSpeed(playbackSpeed),
+                                    iconTint = if (speedActive) accentColor else idleIconTint,
+                                    labelColor = if (speedActive) accentColor else idleLabelColor,
+                                    labelBold = true,
+                                    onClick = { showPlaybackSpeedSheet = true },
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                // 2. Temporizador de apagado
+                                PlayerToolButton(
+                                    icon = Icons.Filled.Bedtime,
+                                    contentDescription = stringResource(R.string.player_sleep_timer_description),
+                                    label = if (sleepTimerState.isActive) (if (sleepTimerState.mode is com.ferlagod.mispodcast.playback.SleepTimerMode.EndOfEpisode) stringResource(R.string.sleep_end_of_episode) else sleepTimerState.formattedRemaining) else stringResource(R.string.player_sleep_label),
+                                    iconTint = if (sleepTimerState.isActive) accentColor else idleIconTint,
+                                    labelColor = if (sleepTimerState.isActive) accentColor else idleLabelColor,
+                                    labelBold = sleepTimerState.isActive,
+                                    onClick = { showSleepTimerSheet = true },
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                // 3. Marcadores / Clips
+                                PlayerToolButton(
+                                    icon = Icons.Filled.Bookmark,
+                                    contentDescription = stringResource(R.string.player_bookmarks_description),
+                                    label = stringResource(R.string.player_bookmarks_label),
+                                    badgeCount = bookmarks.size,
+                                    iconTint = if (bookmarks.isNotEmpty()) accentColor else idleIconTint,
+                                    labelColor = if (bookmarks.isNotEmpty()) accentColor else idleLabelColor,
+                                    labelBold = bookmarks.isNotEmpty(),
+                                    onClick = { showBookmarksSheet = true },
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                // 4. Notas del episodio (la transcripción está en el menú ⋮)
+                                PlayerToolButton(
+                                    icon = Icons.AutoMirrored.Filled.Notes,
+                                    contentDescription = stringResource(R.string.show_episode_notes),
+                                    label = stringResource(R.string.player_notes_label),
+                                    iconTint = if (hasEpisodeNotes) accentColor else idleIconTint,
+                                    labelColor = if (hasEpisodeNotes) idleIconTint else idleLabelColor,
+                                    labelBold = hasEpisodeNotes,
+                                    onClick = { showEpisodeNotes = true },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .padding(horizontal = 6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    val currentIdx = currentChapter?.let { chapters.indexOf(it) } ?: -1
-                                    val chapterIndexText = if (currentIdx >= 0) stringResource(R.string.chapter_index_format, currentIdx + 1, chapters.size) else stringResource(R.string.chapters_count, chapters.size)
-                                    Text(
-                                        text = currentChapter?.title ?: stringResource(R.string.chapter_fallback),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = playerContentColor,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Text(
-                                        text = chapterIndexText,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = playerContentColor.copy(alpha = 0.7f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
+                                        .testTag("player_episode_notes")
+                                )
 
-                                IconButton(
+                                // 5. Cola de reproducción
+                                PlayerToolButton(
+                                    icon = Icons.AutoMirrored.Filled.QueueMusic,
+                                    contentDescription = stringResource(R.string.nav_queue),
+                                    label = stringResource(R.string.nav_queue),
+                                    badgeCount = queueEpisodes.size,
+                                    iconTint = if (queueEpisodes.isNotEmpty()) accentColor else idleIconTint,
+                                    labelColor = if (queueEpisodes.isNotEmpty()) accentColor else idleLabelColor,
+                                    labelBold = queueEpisodes.isNotEmpty(),
                                     onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        playerViewModel.seekToNextChapter()
+                                        onDismiss()
+                                        onNavigateToQueue()
                                     },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.SkipNext,
-                                        contentDescription = stringResource(R.string.player_next_chapter_description),
-                                        tint = accentColor,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(24.dp))
                     }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // 4. SLIDER ONDULADO MATERIAL 3 EXPRESSIVE CON MARCAS DE CAPÍTULOS
-                    val maxSlider = if (durationMs > 0) durationMs.toFloat() else 1f
-                    val currentPosFloat = currentPosMs.toFloat().coerceIn(0f, maxSlider)
-                    // Mientras se arrastra la barra, los tiempos muestran el destino en lugar de la posición real
-                    var scrubPosMs by remember { mutableStateOf<Long?>(null) }
-                    val shownPosMs = scrubPosMs ?: currentPosMs
-
-                    ExpressiveWavySlider(
-                        value = currentPosFloat,
-                        onValueChange = { playerViewModel.seekTo(it.toLong()) },
-                        valueRange = 0f..maxSlider,
-                        isPlaying = isPlaying,
-                        chapters = chapters,
-                        totalDurationMs = durationMs,
-                        waveColor = accentColor,
-                        trackColor = playerContentColor.copy(alpha = 0.22f),
-                        onScrub = { scrubPosMs = it?.toLong() },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    // Tiempos (actual y restante con cifras tabulares tnum)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = formatTime(shownPosMs),
-                            style = TabularTimeStyle.copy(color = playerContentColor.copy(alpha = 0.75f))
-                        )
-                        Text(
-                            text = "-" + formatTime(max(0L, durationMs - shownPosMs)),
-                            style = TabularTimeStyle.copy(color = playerContentColor.copy(alpha = 0.75f))
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(if (isCompact) 8.dp else 14.dp))
-
-                    // 5. CONTROLES DE TRANSPORTE PRINCIPALES: Retroceso, Play/Pause Squircle y Avance
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val backSec = userSettings.skipBackwardSeconds
-                        val forwardSec = userSettings.skipForwardSeconds
-
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                playerViewModel.seekBack()
-                            },
-                            modifier = Modifier.size(skipButtonSize)
-                        ) {
-                            Icon(
-                                imageVector = when (backSec) {
-                                    5 -> Icons.Filled.Replay5
-                                    10 -> Icons.Filled.Replay10
-                                    30 -> Icons.Filled.Replay30
-                                    else -> Icons.Filled.FastRewind
-                                },
-                                contentDescription = stringResource(R.string.player_skip_backward_format, backSec),
-                                modifier = Modifier.size(skipIconSize),
-                                tint = playerContentColor
-                            )
-                        }
-
-                        // Botón central de Play / Pause con Squircle animado y respuesta háptica
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                playerViewModel.togglePlayPause()
-                            },
-                            modifier = Modifier
-                                .size(playButtonSize)
-                                .clip(RoundedCornerShape(playButtonCornerRadius))
-                                .background(accentColor)
-                        ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = stringResource(if (isPlaying) R.string.action_pause else R.string.action_play),
-                                tint = onAccentColor,
-                                modifier = Modifier.size(if (isCompact) 34.dp else 40.dp)
-                            )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                playerViewModel.seekForward()
-                            },
-                            modifier = Modifier.size(skipButtonSize)
-                        ) {
-                            Icon(
-                                imageVector = when (forwardSec) {
-                                    5 -> Icons.Filled.Forward5
-                                    10 -> Icons.Filled.Forward10
-                                    30 -> Icons.Filled.Forward30
-                                    else -> Icons.Filled.FastForward
-                                },
-                                contentDescription = stringResource(R.string.player_skip_forward_format, forwardSec),
-                                modifier = Modifier.size(skipIconSize),
-                                tint = playerContentColor
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(if (isCompact) 12.dp else 20.dp))
-
-                    // 6. FILA INFERIOR DE 5 ICONOS ESENCIALES (Velocidad, Temporizador, Clips, Notas, Cola)
-                    // Cada acción ocupa 1/5 del ancho para que las etiquetas no se recorten en pantallas estrechas
-                    Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = playerContentColor.copy(alpha = 0.08f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp, vertical = if (isCompact) 4.dp else 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val idleIconTint = playerContentColor.copy(alpha = 0.85f)
-                            val idleLabelColor = playerContentColor.copy(alpha = 0.75f)
-
-                            // 1. Selector de velocidad
-                            val speedActive = playbackSpeed != 1.0f
-                            PlayerToolButton(
-                                icon = Icons.Filled.Speed,
-                                contentDescription = stringResource(R.string.player_speed_description),
-                                label = PlaybackController.formatSpeed(playbackSpeed),
-                                iconTint = if (speedActive) accentColor else idleIconTint,
-                                labelColor = if (speedActive) accentColor else idleLabelColor,
-                                labelBold = true,
-                                onClick = { showPlaybackSpeedSheet = true },
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            // 2. Temporizador de apagado
-                            PlayerToolButton(
-                                icon = Icons.Filled.Bedtime,
-                                contentDescription = stringResource(R.string.player_sleep_timer_description),
-                                label = if (sleepTimerState.isActive) (if (sleepTimerState.mode is com.ferlagod.mispodcast.playback.SleepTimerMode.EndOfEpisode) stringResource(R.string.sleep_end_of_episode) else sleepTimerState.formattedRemaining) else stringResource(R.string.player_sleep_label),
-                                iconTint = if (sleepTimerState.isActive) accentColor else idleIconTint,
-                                labelColor = if (sleepTimerState.isActive) accentColor else idleLabelColor,
-                                labelBold = sleepTimerState.isActive,
-                                onClick = { showSleepTimerSheet = true },
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            // 3. Marcadores / Clips
-                            PlayerToolButton(
-                                icon = Icons.Filled.Bookmark,
-                                contentDescription = stringResource(R.string.player_bookmarks_description),
-                                label = stringResource(R.string.player_bookmarks_label),
-                                badgeCount = bookmarks.size,
-                                iconTint = if (bookmarks.isNotEmpty()) accentColor else idleIconTint,
-                                labelColor = if (bookmarks.isNotEmpty()) accentColor else idleLabelColor,
-                                labelBold = bookmarks.isNotEmpty(),
-                                onClick = { showBookmarksSheet = true },
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            // 4. Notas del episodio (la transcripción está en el menú ⋮)
-                            PlayerToolButton(
-                                icon = Icons.AutoMirrored.Filled.Notes,
-                                contentDescription = stringResource(R.string.show_episode_notes),
-                                label = stringResource(R.string.player_notes_label),
-                                iconTint = if (hasEpisodeNotes) accentColor else idleIconTint,
-                                labelColor = if (hasEpisodeNotes) idleIconTint else idleLabelColor,
-                                labelBold = hasEpisodeNotes,
-                                onClick = { showEpisodeNotes = true },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("player_episode_notes")
-                            )
-
-                            // 5. Cola de reproducción
-                            PlayerToolButton(
-                                icon = Icons.AutoMirrored.Filled.QueueMusic,
-                                contentDescription = stringResource(R.string.nav_queue),
-                                label = stringResource(R.string.nav_queue),
-                                badgeCount = queueEpisodes.size,
-                                iconTint = if (queueEpisodes.isNotEmpty()) accentColor else idleIconTint,
-                                labelColor = if (queueEpisodes.isNotEmpty()) accentColor else idleLabelColor,
-                                labelBold = queueEpisodes.isNotEmpty(),
-                                onClick = {
-                                    onDismiss()
-                                    onNavigateToQueue()
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }

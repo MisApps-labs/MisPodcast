@@ -792,4 +792,11 @@
     <string name="add_to_queue_end">Añadir al final de la cola</string>
     <string name="action_go_to_podcast">Ir al podcast</string>
     <string name="action_episode_details">Ver ficha del episodio</string>
+    <string name="player_origin_now_playing">Reproduciendo ahora</string>
+    <string name="player_origin_queue_last">De tu cola · el último</string>
+    <plurals name="player_origin_queue">
+        <item quantity="one">De tu cola · %d más</item>
+        <item quantity="many">De tu cola · %d más</item>
+        <item quantity="other">De tu cola · %d más</item>
+    </plurals>
 </resources>

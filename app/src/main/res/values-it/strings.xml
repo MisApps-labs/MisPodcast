@@ -790,4 +790,11 @@
     <string name="add_to_queue_end">Aggiungi in fondo alla coda</string>
     <string name="action_go_to_podcast">Vai al podcast</string>
     <string name="action_episode_details">Dettagli dell\'episodio</string>
+    <string name="player_origin_now_playing">In riproduzione</string>
+    <string name="player_origin_queue_last">Dalla tua coda · l\'ultimo</string>
+    <plurals name="player_origin_queue">
+        <item quantity="one">Dalla tua coda · ancora %d</item>
+        <item quantity="many">Dalla tua coda · altri %d</item>
+        <item quantity="other">Dalla tua coda · altri %d</item>
+    </plurals>
 </resources>

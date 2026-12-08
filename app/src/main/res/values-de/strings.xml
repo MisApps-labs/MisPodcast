@@ -783,4 +783,10 @@
     <string name="add_to_queue_end">Ans Ende der Warteschlange</string>
     <string name="action_go_to_podcast">Zum Podcast</string>
     <string name="action_episode_details">Folgendetails</string>
+    <string name="player_origin_now_playing">Läuft gerade</string>
+    <string name="player_origin_queue_last">Aus deiner Warteschlange · die letzte</string>
+    <plurals name="player_origin_queue">
+        <item quantity="one">Aus deiner Warteschlange · %d weitere</item>
+        <item quantity="other">Aus deiner Warteschlange · %d weitere</item>
+    </plurals>
 </resources>

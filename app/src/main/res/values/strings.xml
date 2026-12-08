@@ -785,4 +785,10 @@
     <string name="add_to_queue_end">Add to end of queue</string>
     <string name="action_go_to_podcast">Go to podcast</string>
     <string name="action_episode_details">Episode details</string>
+    <string name="player_origin_now_playing">Now playing</string>
+    <string name="player_origin_queue_last">From your queue · last one</string>
+    <plurals name="player_origin_queue">
+        <item quantity="one">From your queue · %d more</item>
+        <item quantity="other">From your queue · %d more</item>
+    </plurals>
 </resources>
