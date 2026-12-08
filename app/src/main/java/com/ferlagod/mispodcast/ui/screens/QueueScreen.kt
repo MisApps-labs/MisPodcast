@@ -18,6 +18,9 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import com.ferlagod.mispodcast.ui.components.EpisodeActionTarget
 import com.ferlagod.mispodcast.ui.components.EpisodeActionsSheet
 import com.ferlagod.mispodcast.ui.components.episodeActionsOnLongPress
@@ -27,7 +30,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import com.ferlagod.mispodcast.util.ShareHelper
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.filled.SwipeRight
 import androidx.compose.material.icons.filled.RemoveCircle
@@ -136,8 +138,6 @@ import androidx.compose.ui.platform.LocalResources
 import com.ferlagod.mispodcast.ui.components.EmptyStateView
 import com.ferlagod.mispodcast.ui.components.EpisodeDetailSheet
 import com.ferlagod.mispodcast.ui.components.EpisodeDownloadButton
-import com.ferlagod.mispodcast.ui.components.EqualizerIndicator
-import com.ferlagod.mispodcast.ui.components.PlayProgressButton
 import com.ferlagod.mispodcast.ui.components.PodcastArtworkPlaceholder
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -189,6 +189,11 @@ fun QueueScreen(
 
     var selectedEpisodeId by remember { mutableStateOf<String?>(null) }
     var actionTarget by remember { mutableStateOf<EpisodeActionTarget?>(null) }
+    val moveTopLabel = stringResource(R.string.move_to_top)
+    val moveUpLabel = stringResource(R.string.move_up)
+    val moveDownLabel = stringResource(R.string.move_down)
+    val moveBottomLabel = stringResource(R.string.move_to_bottom)
+    val removeLabel = stringResource(R.string.remove_from_queue)
     actionTarget?.let { target ->
         EpisodeActionsSheet(
             target = target,
@@ -451,38 +456,8 @@ fun QueueScreen(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
-                            // Cabecera de la tarjeta con estado de reproducción y onda activa
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.primary
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                    ) {
-                                        AudioWaveIndicator(
-                                            isPlaying = isAudioPlayingNow,
-                                            color = MaterialTheme.colorScheme.onPrimary
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = if (isAudioPlayingNow) stringResource(R.string.state_playing) else stringResource(R.string.state_paused),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimary,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-
-                            }
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
+                        // Tarjeta compacta: el estado («sonando») lo dicen la onda y el botón, sin cabecera aparte
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
@@ -493,7 +468,7 @@ fun QueueScreen(
                                         model = art,
                                         contentDescription = null,
                                         modifier = Modifier
-                                            .size(76.dp)
+                                            .size(56.dp)
                                             .clip(MaterialTheme.shapes.medium),
                                         contentScale = ContentScale.Crop
                                     )
@@ -501,9 +476,9 @@ fun QueueScreen(
                                     PodcastArtworkPlaceholder(
                                         title = firstItem.podcastTitle.ifBlank { firstItem.episode.title },
                                         modifier = Modifier
-                                            .size(76.dp)
+                                            .size(56.dp)
                                             .clip(MaterialTheme.shapes.medium),
-                                        iconSize = 36.dp
+                                        iconSize = 28.dp
                                     )
                                 }
 
@@ -514,25 +489,22 @@ fun QueueScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
+                                        AudioWaveIndicator(
+                                            isPlaying = isAudioPlayingNow,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
                                         Text(
-                                            text = firstItem.podcastTitle,
+                                            text = if (isAudioPlayingNow) stringResource(R.string.state_playing) else stringResource(R.string.state_paused),
                                             style = MaterialTheme.typography.labelMedium,
                                             color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.weight(1f, fill = false)
+                                            maxLines = 1
                                         )
-                                        if (isAudioPlayingNow) {
-                                            EqualizerIndicator(
-                                                isPlaying = true,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(width = 16.dp, height = 12.dp)
-                                            )
-                                        }
                                     }
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = firstItem.episode.title,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
@@ -561,7 +533,7 @@ fun QueueScreen(
                                         }
                                     },
                                     modifier = Modifier
-                                        .size(50.dp)
+                                        .size(44.dp)
                                         .background(MaterialTheme.colorScheme.primary, CircleShape)
                                 ) {
                                     Icon(
@@ -573,7 +545,7 @@ fun QueueScreen(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
 
                             val progress = if (firstItem.episode.duration > 0) {
                                 val current = if (isCurrentItemActive) currentPosMs else firstItem.episode.currentPositionMs
@@ -584,13 +556,13 @@ fun QueueScreen(
                                 progress = { progress },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(5.dp)
-                                    .clip(RoundedCornerShape(3.dp)),
+                                    .height(3.dp)
+                                    .clip(RoundedCornerShape(2.dp)),
                                 color = MaterialTheme.colorScheme.primary,
                                 trackColor = MaterialTheme.colorScheme.surfaceVariant
                             )
 
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -751,7 +723,32 @@ fun QueueScreen(
                                     .episodeActionsOnLongPress(episodeKey) {
                                         actionTarget = EpisodeActionTarget(item.episode, item.podcastTitle, item.podcastArtworkUrl)
                                     }
-                                    .clickable { selectedEpisodeId = item.episode.id },
+                                    // Pulsar la fila la reproduce; la ficha está en el menú de pulsación larga
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        playerViewModel.playEpisode(item.episode, item.podcastTitle, item.podcastArtworkUrl)
+                                    }
+                                    // Lector de pantalla: mover y quitar sin arrastrar (antes estaban en un menú ⋮)
+                                    .semantics {
+                                        val lastIndex = subsequentItems.lastIndex
+                                        customActions = listOfNotNull(
+                                            if (index > 0) CustomAccessibilityAction(moveTopLabel) {
+                                                podcastViewModel.moveSubsequentQueueItem(index, 0, currentEpisode?.id); true
+                                            } else null,
+                                            if (index > 0) CustomAccessibilityAction(moveUpLabel) {
+                                                podcastViewModel.moveSubsequentQueueItem(index, index - 1, currentEpisode?.id); true
+                                            } else null,
+                                            if (index < lastIndex) CustomAccessibilityAction(moveDownLabel) {
+                                                podcastViewModel.moveSubsequentQueueItem(index, index + 1, currentEpisode?.id); true
+                                            } else null,
+                                            if (index < lastIndex) CustomAccessibilityAction(moveBottomLabel) {
+                                                podcastViewModel.moveSubsequentQueueItem(index, lastIndex, currentEpisode?.id); true
+                                            } else null,
+                                            CustomAccessibilityAction(removeLabel) {
+                                                podcastViewModel.swipeRemoveFromQueue(item.episode.id); true
+                                            }
+                                        )
+                                    },
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (isDragged) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface
@@ -761,7 +758,7 @@ fun QueueScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(14.dp),
+                                        .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 0.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     // Portada del episodio/podcast con bordes redondeados (8dp)
@@ -814,15 +811,45 @@ fun QueueScreen(
                                             text = item.episode.title,
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        val durationMin = item.episode.duration / 60000
-                                        Text(
-                                            text = "${item.podcastTitle} · ${durationMin} min",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        // El podcast se recorta antes que la duración, que siempre se lee
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = item.podcastTitle,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            val durationMin = item.episode.duration / 60000
+                                            if (durationMin > 0) {
+                                                Text(
+                                                    text = " · ${durationMin} min",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                        if (item.episode.duration > 0 && item.episode.currentPositionMs > 0) {
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            LinearProgressIndicator(
+                                                progress = {
+                                                    (item.episode.currentPositionMs.toFloat() / item.episode.duration.toFloat()).coerceIn(0f, 1f)
+                                                },
+                                                modifier = Modifier
+                                                    .fillMaxWidth(0.6f)
+                                                    .height(3.dp)
+                                                    .clip(RoundedCornerShape(2.dp)),
+                                                color = MaterialTheme.colorScheme.primary,
+                                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                drawStopIndicator = {}
+                                            )
+                                        }
                                     }
 
                                     val itemDownloadState = downloadStates[item.episode.id] ?: podcastViewModel.getEpisodeDownloadState(item.episode)
@@ -834,64 +861,6 @@ fun QueueScreen(
                                             Toast.makeText(context, resources.getString(R.string.toast_downloading_episode), Toast.LENGTH_SHORT).show()
                                         }
                                     )
-
-                                    Spacer(modifier = Modifier.width(4.dp))
-
-                                    // Botón reproducir directo con anillo de progreso
-                                    PlayProgressButton(
-                                        isPlaying = false,
-                                        progress = if (item.episode.duration > 0 && item.episode.currentPositionMs > 0) {
-                                            (item.episode.currentPositionMs.toFloat() / item.episode.duration.toFloat()).coerceIn(0f, 1f)
-                                        } else 0f,
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            playerViewModel.playEpisode(item.episode, item.podcastTitle, item.podcastArtworkUrl)
-                                        },
-                                        modifier = Modifier.size(36.dp)
-                                    )
-
-                                    // Mover y quitar desde un menú: las flechas de 16 dp que había eran difíciles
-                                    // de acertar con el dedo. El arrastre por el asa sigue funcionando.
-                                    Box {
-                                        var showItemMenu by remember { mutableStateOf(false) }
-                                        IconButton(onClick = { showItemMenu = true }) {
-                                            Icon(
-                                                imageVector = Icons.Filled.MoreVert,
-                                                contentDescription = stringResource(R.string.episode_more_options),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        DropdownMenu(
-                                            expanded = showItemMenu,
-                                            onDismissRequest = { showItemMenu = false }
-                                        ) {
-                                            val lastIndex = subsequentItems.lastIndex
-                                            val moveOptions = listOf(
-                                                Triple(R.string.move_to_top, index > 0, 0),
-                                                Triple(R.string.move_up, index > 0, index - 1),
-                                                Triple(R.string.move_down, index < lastIndex, index + 1),
-                                                Triple(R.string.move_to_bottom, index < lastIndex, lastIndex)
-                                            )
-                                            moveOptions.filter { it.second }.forEach { (labelRes, _, target) ->
-                                                DropdownMenuItem(
-                                                    text = { Text(stringResource(labelRes)) },
-                                                    onClick = {
-                                                        showItemMenu = false
-                                                        podcastViewModel.moveSubsequentQueueItem(index, target, currentEpisode?.id)
-                                                    }
-                                                )
-                                            }
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(R.string.remove_from_queue)) },
-                                                onClick = {
-                                                    showItemMenu = false
-                                                    podcastViewModel.swipeRemoveFromQueue(item.episode.id)
-                                                }
-                                            )
-                                        }
-                                    }
-
-                                    Spacer(modifier = Modifier.width(4.dp))
 
                                     // 3. Asa de arrastre: la fila sigue al dedo en tiempo real. La clave es el id
                                     // (no el índice) para que el gesto no se corte al cambiar de posición.
