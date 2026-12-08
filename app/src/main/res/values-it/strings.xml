@@ -829,4 +829,9 @@
     <string name="action_see_all">Vedi tutto</string>
     <string name="up_next_in_queue">Prossimo nella tua coda</string>
     <string name="home_releases_up_to_date">Sei in pari: nessun nuovo episodio dai tuoi podcast.</string>
+    <string name="new_releases_up_to_date">Nessuna novità dall\'ultimo controllo</string>
+    <string name="new_releases_up_to_date_sub">I tuoi podcast non hanno pubblicato nulla di nuovo. Controlla di nuovo o sfoglia i tuoi podcast.</string>
+    <string name="new_releases_check_now">Controlla ora</string>
+    <string name="new_releases_checking">Controllo in corso…</string>
+    <string name="new_releases_see_podcasts">Vedi i tuoi podcast</string>
 </resources>

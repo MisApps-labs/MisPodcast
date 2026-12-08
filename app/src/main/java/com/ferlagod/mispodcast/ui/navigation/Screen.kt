@@ -28,15 +28,15 @@ import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.ferlagod.mispodcast.R
 
@@ -69,8 +69,9 @@ sealed class Screen(
     data object NewReleases : Screen(
         route = "new_releases",
         titleRes = R.string.nav_new_releases,
-        selectedIcon = Icons.Filled.NewReleases,
-        unselectedIcon = Icons.Outlined.NewReleases
+        // Bandeja de entrada: lo nuevo que llega de tus podcasts (el icono «!» parecía un aviso de error)
+        selectedIcon = Icons.Filled.Inbox,
+        unselectedIcon = Icons.Outlined.Inbox
     )
 
     // Biblioteca: suscripciones, descargas, favoritos e historial (la ruta conserva su nombre)

@@ -817,4 +817,9 @@
     <string name="action_see_all">See all</string>
     <string name="up_next_in_queue">Next in your queue</string>
     <string name="home_releases_up_to_date">You\'re up to date: no new episodes from your podcasts.</string>
+    <string name="new_releases_up_to_date">No new episodes since the last check</string>
+    <string name="new_releases_up_to_date_sub">Your podcasts have nothing new right now. Check again or browse your podcasts.</string>
+    <string name="new_releases_check_now">Check now</string>
+    <string name="new_releases_checking">Checking…</string>
+    <string name="new_releases_see_podcasts">See your podcasts</string>
 </resources>

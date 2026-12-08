@@ -126,9 +126,11 @@ fun NewReleasesScreen(
     podcastViewModel: PodcastViewModel,
     playerViewModel: PlayerViewModel,
     onNavigateToAddPodcast: () -> Unit = {},
-    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> }
+    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> },
+    onNavigateToLibrary: () -> Unit = {}
 ) {
     val newReleases by podcastViewModel.newReleases.collectAsState()
+    val subscribedPodcasts by podcastViewModel.subscribedPodcasts.collectAsState()
     val downloadStates by podcastViewModel.downloadStates.collectAsState()
     val isRefreshing by podcastViewModel.isRefreshing.collectAsState()
     val queue by podcastViewModel.queue.collectAsState()
@@ -250,6 +252,9 @@ fun NewReleasesScreen(
 
         if (newReleases.isEmpty()) {
             item {
+                // Con suscripciones, vacío significa «estás al día»: se ofrece comprobar de nuevo o ir
+                // a tus podcasts. Sin suscripciones, el paso siguiente es descubrir alguno.
+                val hasSubscriptions = subscribedPodcasts.isNotEmpty()
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -268,31 +273,47 @@ fun NewReleasesScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Podcasts,
+                                imageVector = if (hasSubscriptions) Icons.Filled.DoneAll else Icons.Filled.Podcasts,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (hasSubscriptions) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(36.dp)
                             )
                         }
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = stringResource(R.string.empty_new_releases),
+                            text = stringResource(if (hasSubscriptions) R.string.new_releases_up_to_date else R.string.empty_new_releases),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = stringResource(R.string.empty_new_releases_subtitle),
+                            text = stringResource(
+                                if (hasSubscriptions) R.string.new_releases_up_to_date_sub else R.string.empty_new_releases_subtitle
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(18.dp))
-                        Button(
-                            onClick = onNavigateToAddPodcast,
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(stringResource(R.string.action_explore_podcasts))
+                        if (hasSubscriptions) {
+                            Button(
+                                onClick = { podcastViewModel.refreshAllPodcasts() },
+                                enabled = !isRefreshing,
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Text(stringResource(if (isRefreshing) R.string.new_releases_checking else R.string.new_releases_check_now))
+                            }
+                            TextButton(onClick = onNavigateToLibrary) {
+                                Text(stringResource(R.string.new_releases_see_podcasts))
+                            }
+                        } else {
+                            Button(
+                                onClick = onNavigateToAddPodcast,
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Text(stringResource(R.string.action_explore_podcasts))
+                            }
                         }
                     }
                 }

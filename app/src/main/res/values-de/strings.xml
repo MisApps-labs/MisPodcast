@@ -817,4 +817,9 @@
     <string name="action_see_all">Alle ansehen</string>
     <string name="up_next_in_queue">Als Nächstes in deiner Warteschlange</string>
     <string name="home_releases_up_to_date">Du bist auf dem neuesten Stand: keine neuen Folgen deiner Podcasts.</string>
+    <string name="new_releases_up_to_date">Keine neuen Folgen seit der letzten Prüfung</string>
+    <string name="new_releases_up_to_date_sub">Deine Podcasts haben gerade nichts Neues. Prüfe erneut oder sieh dir deine Podcasts an.</string>
+    <string name="new_releases_check_now">Jetzt prüfen</string>
+    <string name="new_releases_checking">Wird geprüft…</string>
+    <string name="new_releases_see_podcasts">Deine Podcasts ansehen</string>
 </resources>

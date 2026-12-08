@@ -829,4 +829,9 @@
     <string name="action_see_all">Ver tudo</string>
     <string name="up_next_in_queue">Próximo na sua fila</string>
     <string name="home_releases_up_to_date">Você está em dia: nenhum episódio novo dos seus podcasts.</string>
+    <string name="new_releases_up_to_date">Nenhuma novidade desde a última verificação</string>
+    <string name="new_releases_up_to_date_sub">Seus podcasts não publicaram nada novo. Verifique de novo ou veja seus podcasts.</string>
+    <string name="new_releases_check_now">Verificar agora</string>
+    <string name="new_releases_checking">Verificando…</string>
+    <string name="new_releases_see_podcasts">Ver seus podcasts</string>
 </resources>
