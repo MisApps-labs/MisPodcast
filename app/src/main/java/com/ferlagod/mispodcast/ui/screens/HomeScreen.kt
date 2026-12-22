@@ -86,6 +86,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -218,8 +220,6 @@ fun HomeScreen(
     val subscriptionMessage by podcastViewModel.subscriptionMessage.collectAsState()
     val subscribedPodcasts by podcastViewModel.subscribedPodcasts.collectAsState()
 
-    var searchQuery by remember { mutableStateOf("") }
-
     // Saludo contextual según la hora del día (universal y localizado)
     val morningStr = stringResource(R.string.greeting_morning)
     val afternoonStr = stringResource(R.string.greeting_afternoon)
@@ -333,12 +333,21 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    // Acceso a la búsqueda: un campo deshabilitado no captura el toque, así que el
+                    // clic llega al modificador. Con readOnly el campo se enfocaba sin abrir el
+                    // teclado ni navegar, porque se quedaba con el gesto
+                    val searchFieldColor = MaterialTheme.colorScheme.onSurfaceVariant
                     OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
+                        value = "",
+                        onValueChange = {},
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onNavigateToAddPodcast() },
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = stringResource(R.string.tab_search)
+                            ) { onNavigateToAddPodcast() }
+                            .testTag("home_search_field"),
                         placeholder = {
                             Text(
                                 stringResource(R.string.search_or_paste_rss),
@@ -348,19 +357,19 @@ fun HomeScreen(
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Filled.Search,
-                                contentDescription = stringResource(R.string.tab_search),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                contentDescription = null
                             )
                         },
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surface,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                            disabledContainerColor = MaterialTheme.colorScheme.surface,
+                            disabledBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                            disabledPlaceholderColor = searchFieldColor,
+                            disabledLeadingIconColor = searchFieldColor,
+                            disabledTextColor = MaterialTheme.colorScheme.onSurface
                         ),
                         singleLine = true,
-                        readOnly = true
+                        enabled = false
                     )
                 }
             }

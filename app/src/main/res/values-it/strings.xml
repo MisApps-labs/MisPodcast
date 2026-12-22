@@ -893,4 +893,20 @@
     <string name="diag_no_etag">Il server non invia ETag: la sincronizzazione funziona, ma rileva le modifiche in modo meno affidabile.</string>
     <string name="diag_if_match_ignored">Il server o un proxy ignora If-Match. Sincronizzare su più dispositivi insieme potrebbe sovrascrivere modifiche: assicurati che il proxy inoltri questa intestazione.</string>
     <string name="diag_if_none_match_ignored">Il server ignora If-None-Match. Due dispositivi che sincronizzano per la prima volta insieme potrebbero sovrascriversi.</string>
+    <string name="bookmarks_subtitle_empty">Salva i momenti chiave e condividili</string>
+    <plurals name="bookmarks_saved_count">
+        <item quantity="one">%d segnalibro salvato</item>
+        <item quantity="many">%d segnalibri salvati</item>
+        <item quantity="other">%d segnalibri salvati</item>
+    </plurals>
+    <plurals name="transcript_segments_count">
+        <item quantity="one">%d intervento temporizzato</item>
+        <item quantity="many">%d interventi temporizzati</item>
+        <item quantity="other">%d interventi temporizzati</item>
+    </plurals>
+    <plurals name="transcript_matches_count">
+        <item quantity="one">%d corrispondenza trovata</item>
+        <item quantity="many">%d corrispondenze trovate</item>
+        <item quantity="other">%d corrispondenze trovate</item>
+    </plurals>
 </resources>

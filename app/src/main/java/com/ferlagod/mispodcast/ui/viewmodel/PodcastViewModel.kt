@@ -47,6 +47,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -337,19 +339,27 @@ class PodcastViewModel @JvmOverloads constructor(
     private val _subscriptionMessage = MutableStateFlow<UiText?>(null)
     val subscriptionMessage: StateFlow<UiText?> = _subscriptionMessage.asStateFlow()
 
+    private var searchJob: Job? = null
+
     fun searchApplePodcasts(term: String) {
+        // Una búsqueda anterior que termine tarde no debe pisar la nueva ni repoblar un campo vacío
+        searchJob?.cancel()
         if (term.isBlank()) {
             _searchResults.value = emptyList()
+            _searchError.value = null
+            _isSearching.value = false
             return
         }
 
-        viewModelScope.launch {
+        searchJob = viewModelScope.launch {
             _isSearching.value = true
             _searchError.value = null
             val lang = currentLanguageCode.value
             val country = PodcastLanguageMapper.getCountryCode(lang)
             val langParam = PodcastLanguageMapper.getLanguageParam(lang)
             val result = repository.searchApplePodcasts(term = term, country = country, lang = langParam)
+            // Si el repositorio convierte la cancelación en un fallo, no se publica nada
+            ensureActive()
             result.onSuccess {
                 _searchResults.value = it
             }.onFailure {

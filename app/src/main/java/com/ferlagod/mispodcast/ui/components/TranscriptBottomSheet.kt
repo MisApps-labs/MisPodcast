@@ -82,6 +82,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.ferlagod.mispodcast.R
 import com.ferlagod.mispodcast.data.model.TranscriptSegment
@@ -158,7 +159,8 @@ fun TranscriptBottomSheet(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (isLoading) "Descargando texto…" else "${transcript.size} intervenciones temporizadas",
+                        text = if (isLoading) stringResource(R.string.transcript_loading)
+                            else pluralStringResource(R.plurals.transcript_segments_count, transcript.size, transcript.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -245,7 +247,7 @@ fun TranscriptBottomSheet(
                 if (searchQuery.isNotBlank()) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "${filteredSegments.size} coincidencias encontradas",
+                        text = pluralStringResource(R.plurals.transcript_matches_count, filteredSegments.size, filteredSegments.size),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold

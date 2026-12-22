@@ -883,4 +883,17 @@
     <string name="diag_no_etag">The server doesn’t send ETags: sync works, but can’t detect changes as reliably.</string>
     <string name="diag_if_match_ignored">The server or a proxy ignores If-Match. Syncing on several devices at once could overwrite changes: make sure your proxy forwards that header.</string>
     <string name="diag_if_none_match_ignored">The server ignores If-None-Match. Two devices syncing for the first time at once could overwrite each other.</string>
+    <string name="bookmarks_subtitle_empty">Save key moments and share them</string>
+    <plurals name="bookmarks_saved_count">
+        <item quantity="one">%d bookmark saved</item>
+        <item quantity="other">%d bookmarks saved</item>
+    </plurals>
+    <plurals name="transcript_segments_count">
+        <item quantity="one">%d timed segment</item>
+        <item quantity="other">%d timed segments</item>
+    </plurals>
+    <plurals name="transcript_matches_count">
+        <item quantity="one">%d match found</item>
+        <item quantity="other">%d matches found</item>
+    </plurals>
 </resources>

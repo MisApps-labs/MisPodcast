@@ -121,7 +121,7 @@ fun NavGraph(
                 podcastViewModel = podcastViewModel,
                 playerViewModel = playerViewModel,
                 onNavigateToAddPodcast = {
-                    navController.navigate(Screen.AddPodcast.route)
+                    navController.navigate(Screen.AddPodcast.searchRoute())
                 },
                 onNavigateToCategory = { categoryName, genreId ->
                     navController.navigate(Screen.CategoryPodcasts.createRoute(categoryName, genreId))
@@ -227,9 +227,18 @@ fun NavGraph(
             )
         }
 
-        composable(Screen.AddPodcast.route) {
+        composable(
+            route = Screen.AddPodcast.ROUTE_PATTERN,
+            arguments = listOf(
+                navArgument(Screen.AddPodcast.ARG_FOCUS_SEARCH) {
+                    type = NavType.BoolType
+                    defaultValue = false
+                }
+            )
+        ) { backStackEntry ->
             AddPodcastScreen(
                 podcastViewModel = podcastViewModel,
+                focusSearchOnOpen = backStackEntry.arguments?.getBoolean(Screen.AddPodcast.ARG_FOCUS_SEARCH) == true,
                 onNavigateBack = { navController.popBackStack() },
                 onPodcastClick = { podcastId, feedUrl ->
                     navController.navigate(Screen.PodcastDetail.createRoute(podcastId, feedUrl))

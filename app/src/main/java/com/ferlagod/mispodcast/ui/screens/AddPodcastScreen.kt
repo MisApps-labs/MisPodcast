@@ -78,6 +78,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -118,12 +123,14 @@ import com.ferlagod.mispodcast.ui.components.PodcastArtworkPlaceholder
 fun AddPodcastScreen(
     podcastViewModel: PodcastViewModel,
     onNavigateBack: () -> Unit,
-    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> }
+    onPodcastClick: (podcastId: String, feedUrl: String) -> Unit = { _, _ -> },
+    focusSearchOnOpen: Boolean = false
 ) {
     val context = LocalContext.current
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var searchInput by remember { mutableStateOf("") }
-    var rssInput by remember { mutableStateOf("") }
+    // Guardables: al abrir la ficha de un resultado y volver, se mantienen la pestaña y el texto
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var searchInput by rememberSaveable { mutableStateOf("") }
+    var rssInput by rememberSaveable { mutableStateOf("") }
 
     // Estados para importación de carpetas locales
     var showFolderDialog by remember { mutableStateOf(false) }
@@ -162,6 +169,22 @@ fun AddPodcastScreen(
     val regionDisplayName = PodcastLanguageMapper.getRegionDisplayName(currentLanguageCode)
 
     val keyboardController = LocalSoftwareKeyboardController.current
+    val searchFocusRequester = remember { FocusRequester() }
+
+    // Al llegar desde el buscador de Inicio se enfoca el campo y se abre el teclado, pero solo
+    // la primera vez: al volver de una ficha no debe reaparecer
+    var searchFocusConsumed by rememberSaveable { mutableStateOf(!focusSearchOnOpen) }
+    LaunchedEffect(Unit) {
+        // Los resultados viven en el ViewModel: al entrar de nuevo con el campo vacío no deben
+        // aparecer los de la búsqueda anterior en lugar de las sugerencias
+        if (searchInput.isBlank()) podcastViewModel.searchApplePodcasts("")
+        if (!searchFocusConsumed) {
+            searchFocusConsumed = true
+            withFrameNanos { }
+            runCatching { searchFocusRequester.requestFocus() }
+            keyboardController?.show()
+        }
+    }
 
     // Diálogo interactivo para confirmar título y carátula de la carpeta local
     if (showFolderDialog && selectedFolderUri != null) {
@@ -492,8 +515,13 @@ fun AddPodcastScreen(
                     item {
                         OutlinedTextField(
                             value = searchInput,
-                            onValueChange = { searchInput = it },
-                            modifier = Modifier.fillMaxWidth(),
+                            onValueChange = {
+                                searchInput = it
+                                if (it.isBlank()) podcastViewModel.searchApplePodcasts("")
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(searchFocusRequester),
                             placeholder = { Text(stringResource(R.string.search_podcasts)) },
                             leadingIcon = {
                                 Icon(
@@ -515,7 +543,16 @@ fun AddPodcastScreen(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = {
                                 keyboardController?.hide()
-                                podcastViewModel.searchApplePodcasts(searchInput)
+                                // Inicio invita a «pegar feed RSS» aquí: una URL se suscribe
+                                // directamente en vez de buscarse como texto en el catálogo
+                                val input = searchInput.trim()
+                                if (input.looksLikeFeedUrl()) {
+                                    podcastViewModel.subscribeByFeedUrl(input) { success ->
+                                        if (success) searchInput = ""
+                                    }
+                                } else {
+                                    podcastViewModel.searchApplePodcasts(input)
+                                }
                             }),
                             shape = RoundedCornerShape(14.dp),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -906,4 +943,11 @@ private fun SearchResultCard(
             }
         }
     }
+}
+
+/** Texto pegado que es una dirección de feed (http o https) y no una búsqueda. */
+private fun String.looksLikeFeedUrl(): Boolean {
+    if (any { it.isWhitespace() }) return false
+    val lower = lowercase()
+    return lower.startsWith("http://") || lower.startsWith("https://")
 }

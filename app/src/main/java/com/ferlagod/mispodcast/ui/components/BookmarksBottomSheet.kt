@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.ferlagod.mispodcast.R
 import com.ferlagod.mispodcast.data.local.entities.BookmarkEntity
@@ -149,7 +150,8 @@ fun BookmarksBottomSheet(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = if (bookmarks.isEmpty()) "Guarda momentos clave y compártelos" else "${bookmarks.size} marcadores guardados",
+                        text = if (bookmarks.isEmpty()) stringResource(R.string.bookmarks_subtitle_empty)
+                            else pluralStringResource(R.plurals.bookmarks_saved_count, bookmarks.size, bookmarks.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

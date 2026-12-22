@@ -881,4 +881,17 @@
     <string name="diag_no_etag">Der Server sendet keine ETags: Die Synchronisierung funktioniert, erkennt Änderungen aber weniger zuverlässig.</string>
     <string name="diag_if_match_ignored">Der Server oder ein Proxy ignoriert If-Match. Gleichzeitiges Synchronisieren auf mehreren Geräten könnte Änderungen überschreiben: Stelle sicher, dass dein Proxy diesen Header weiterleitet.</string>
     <string name="diag_if_none_match_ignored">Der Server ignoriert If-None-Match. Zwei Geräte, die gleichzeitig zum ersten Mal synchronisieren, könnten sich gegenseitig überschreiben.</string>
+    <string name="bookmarks_subtitle_empty">Wichtige Momente speichern und teilen</string>
+    <plurals name="bookmarks_saved_count">
+        <item quantity="one">%d Lesezeichen gespeichert</item>
+        <item quantity="other">%d Lesezeichen gespeichert</item>
+    </plurals>
+    <plurals name="transcript_segments_count">
+        <item quantity="one">%d Abschnitt mit Zeitmarke</item>
+        <item quantity="other">%d Abschnitte mit Zeitmarken</item>
+    </plurals>
+    <plurals name="transcript_matches_count">
+        <item quantity="one">%d Treffer gefunden</item>
+        <item quantity="other">%d Treffer gefunden</item>
+    </plurals>
 </resources>

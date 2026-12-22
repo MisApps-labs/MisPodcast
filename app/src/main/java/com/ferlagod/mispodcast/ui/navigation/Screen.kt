@@ -111,7 +111,15 @@ sealed class Screen(
         route = "add_podcast",
         titleRes = R.string.menu_add_podcast,
         selectedIcon = Icons.Filled.AddCircle
-    )
+    ) {
+        const val ARG_FOCUS_SEARCH = "focusSearch"
+
+        /** Patrón registrado en el grafo: `add_podcast` sigue siendo válido (argumento opcional). */
+        const val ROUTE_PATTERN = "add_podcast?$ARG_FOCUS_SEARCH={$ARG_FOCUS_SEARCH}"
+
+        /** Abre la pestaña de búsqueda con el campo enfocado y el teclado visible. */
+        fun searchRoute() = "add_podcast?$ARG_FOCUS_SEARCH=true"
+    }
 
     data object Settings : Screen(
         route = "settings",
