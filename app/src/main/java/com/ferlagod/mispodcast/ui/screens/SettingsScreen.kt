@@ -18,6 +18,9 @@
 
 package com.ferlagod.mispodcast.ui.screens
 
+import com.ferlagod.mispodcast.sync.ServerKind
+import com.ferlagod.mispodcast.ui.components.NextcloudAccountActions
+import com.ferlagod.mispodcast.ui.components.NextcloudAccountForm
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Forward30
 import androidx.compose.material.icons.filled.Share
@@ -54,7 +57,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
@@ -62,7 +64,6 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Navigation
@@ -75,8 +76,6 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -89,7 +88,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -113,8 +111,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -152,13 +148,7 @@ fun SettingsScreen(
     val context = LocalContext.current
 
 
-    var serverUrlInput by remember(settings.nextcloudServerUrl) { mutableStateOf(settings.nextcloudServerUrl) }
-    var usernameInput by remember(settings.nextcloudUsername) { mutableStateOf(settings.nextcloudUsername) }
-    var appPasswordInput by remember(settings.nextcloudAppPassword) { mutableStateOf(settings.nextcloudAppPassword) }
-    var passwordVisible by remember { mutableStateOf(false) }
-    // Con una cuenta ya configurada, los campos de credenciales se muestran plegados.
-    // Mientras el usuario edita (pulsó «Editar» o está escribiendo) no se pliegan,
-    // porque cada pulsación se guarda y completaría la cuenta a mitad de escritura.
+    // Con una cuenta ya configurada, el formulario se muestra plegado hasta pulsar «Editar».
     var isEditingNextcloud by rememberSaveable { mutableStateOf(false) }
     val nextcloudConfigured = settings.nextcloudServerUrl.isNotBlank() &&
         settings.nextcloudUsername.isNotBlank() &&
@@ -172,11 +162,14 @@ fun SettingsScreen(
     LaunchedEffect(isConnectionSuccess) {
         if (isConnectionSuccess == true) {
             isEditingNextcloud = false
-            passwordVisible = false
         }
     }
     val isSyncingNextcloud by settingsViewModel.isSyncingNextcloud.collectAsState()
     val nextcloudSyncMessage by settingsViewModel.nextcloudSyncMessage.collectAsState()
+    val loginFlow by settingsViewModel.loginFlow.collectAsState()
+    val diagnostics by settingsViewModel.diagnostics.collectAsState()
+    val trustedCerts by settingsViewModel.trustedCerts.collectAsState()
+    val certMessage by settingsViewModel.certMessage.collectAsState()
 
     // Activity Result Launchers para SAF (Storage Access Framework)
     val exportOpmlLauncher = rememberLauncherForActivityResult(
@@ -680,10 +673,7 @@ fun SettingsScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    TextButton(onClick = {
-                                        isEditingNextcloud = !isEditingNextcloud
-                                        if (!isEditingNextcloud) passwordVisible = false
-                                    }) {
+                                    TextButton(onClick = { isEditingNextcloud = !isEditingNextcloud }) {
                                         Text(
                                             stringResource(
                                                 if (isEditingNextcloud) R.string.nextcloud_hide_account
@@ -696,76 +686,36 @@ fun SettingsScreen(
                         }
 
                         AnimatedVisibility(visible = nextcloudFieldsExpanded) {
-                        Column {
-                        if (nextcloudConfigured) Spacer(modifier = Modifier.height(10.dp))
-
-                        // URL del servidor
-                        OutlinedTextField(
-                            value = serverUrlInput,
-                            onValueChange = {
-                                isEditingNextcloud = true
-                                serverUrlInput = it
-                                settingsViewModel.setNextcloudConfig(it, usernameInput, appPasswordInput)
-                            },
-                            label = { Text(stringResource(R.string.settings_server_url)) },
-                            placeholder = { Text(stringResource(R.string.placeholder_nextcloud_url)) },
-                            leadingIcon = {
-                                Icon(Icons.Filled.Dns, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Usuario
-                        OutlinedTextField(
-                            value = usernameInput,
-                            onValueChange = {
-                                isEditingNextcloud = true
-                                usernameInput = it
-                                settingsViewModel.setNextcloudConfig(serverUrlInput, it, appPasswordInput)
-                            },
-                            label = { Text(stringResource(R.string.settings_username)) },
-                            placeholder = { Text(stringResource(R.string.placeholder_username)) },
-                            leadingIcon = {
-                                Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Contraseña de aplicación
-                        OutlinedTextField(
-                            value = appPasswordInput,
-                            onValueChange = {
-                                isEditingNextcloud = true
-                                appPasswordInput = it
-                                settingsViewModel.setNextcloudConfig(serverUrlInput, usernameInput, it)
-                            },
-                            label = { Text(stringResource(R.string.settings_app_password)) },
-                            placeholder = { Text(stringResource(R.string.app_password_placeholder)) },
-                            leadingIcon = {
-                                Icon(Icons.Filled.Key, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            },
-                            trailingIcon = {
-                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                    Icon(
-                                        imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                        contentDescription = if (passwordVisible) stringResource(R.string.hide_password) else stringResource(R.string.show_password)
+                            Column {
+                                if (nextcloudConfigured) Spacer(modifier = Modifier.height(10.dp))
+                                NextcloudAccountForm(
+                                    initialKind = ServerKind.fromKey(settings.nextcloudServerKind),
+                                    initialServerUrl = settings.nextcloudServerUrl,
+                                    initialUsername = settings.nextcloudUsername,
+                                    initialPassword = settings.nextcloudAppPassword,
+                                    loginFlow = loginFlow,
+                                    diagnostics = diagnostics,
+                                    trustedCerts = trustedCerts,
+                                    certMessage = certMessage,
+                                    isConnecting = isTestingConnection,
+                                    actions = NextcloudAccountActions(
+                                        startLogin = settingsViewModel::startNextcloudLogin,
+                                        cancelLogin = settingsViewModel::cancelNextcloudLogin,
+                                        test = settingsViewModel::runDiagnostics,
+                                        dismissDiagnostics = settingsViewModel::dismissDiagnostics,
+                                        trustCertificate = settingsViewModel::trustCertificate,
+                                        importCertificate = settingsViewModel::importCertificate,
+                                        removeCertificate = settingsViewModel::removeCertificate,
+                                        connect = settingsViewModel::connectNextcloud,
+                                        disconnect = if (nextcloudConfigured) {
+                                            {
+                                                isEditingNextcloud = false
+                                                settingsViewModel.disconnectNextcloud()
+                                            }
+                                        } else null
                                     )
-                                }
-                            },
-                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        }
+                                )
+                            }
                         }
 
                         // Mensaje de resultado de prueba de conexión o sincronización
@@ -827,43 +777,14 @@ fun SettingsScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Botones de acción: "Probar conexión" y "Sincronizar ahora"
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    settingsViewModel.testNextcloudConnection(
-                                        serverUrlInput,
-                                        usernameInput,
-                                        appPasswordInput
-                                    )
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                enabled = !isTestingConnection && !isSyncingNextcloud && serverUrlInput.isNotBlank() && usernameInput.isNotBlank()
-                            ) {
-                                if (isTestingConnection) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.testing_ellipsis))
-                                } else {
-                                    Text(stringResource(R.string.settings_test_connection), fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-
+                        // Botón "Sincronizar ahora" (solo con una cuenta guardada)
+                        if (nextcloudConfigured) {
+                            Spacer(modifier = Modifier.height(16.dp))
                             Button(
                                 onClick = { settingsViewModel.syncNextcloudNow() },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
-                                enabled = !isSyncingNextcloud && !isTestingConnection && serverUrlInput.isNotBlank() && usernameInput.isNotBlank(),
+                                enabled = !isSyncingNextcloud && !isTestingConnection,
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
                                 if (isSyncingNextcloud) {

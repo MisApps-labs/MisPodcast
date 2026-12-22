@@ -140,6 +140,8 @@ data class UserSettings(
     val nextcloudServerUrl: String = "",
     val nextcloudUsername: String = "",
     val nextcloudAppPassword: String = "",
+    /** Tipo de servidor: `nextcloud` (Nextcloud/ownCloud) o `webdav` (carpeta WebDAV genérica). */
+    val nextcloudServerKind: String = "nextcloud",
     val voiceBoostEnabled: Boolean = false,
     val voiceBoostGainMb: Int = 800,
     val monoAudioEnabled: Boolean = false,
@@ -182,6 +184,7 @@ class UserPreferencesManager(private val context: Context) {
         private val KEY_NEXTCLOUD_SERVER_URL = stringPreferencesKey("nextcloud_server_url")
         private val KEY_NEXTCLOUD_USERNAME = stringPreferencesKey("nextcloud_username")
         private val KEY_NEXTCLOUD_APP_PASSWORD = stringPreferencesKey("nextcloud_app_password")
+        private val KEY_NEXTCLOUD_SERVER_KIND = stringPreferencesKey("nextcloud_server_kind")
         private val KEY_VOICE_BOOST_ENABLED = booleanPreferencesKey("voice_boost_enabled")
         private val KEY_VOICE_BOOST_GAIN_MB = intPreferencesKey("voice_boost_gain_mb")
         private val KEY_MONO_AUDIO_ENABLED = booleanPreferencesKey("mono_audio_enabled")
@@ -266,6 +269,7 @@ class UserPreferencesManager(private val context: Context) {
             nextcloudServerUrl = preferences[KEY_NEXTCLOUD_SERVER_URL] ?: "",
             nextcloudUsername = preferences[KEY_NEXTCLOUD_USERNAME] ?: "",
             nextcloudAppPassword = decryptedPassword,
+            nextcloudServerKind = preferences[KEY_NEXTCLOUD_SERVER_KIND] ?: "nextcloud",
             voiceBoostEnabled = preferences[KEY_VOICE_BOOST_ENABLED] ?: false,
             voiceBoostGainMb = preferences[KEY_VOICE_BOOST_GAIN_MB] ?: 800,
             monoAudioEnabled = preferences[KEY_MONO_AUDIO_ENABLED] ?: false,
@@ -432,12 +436,13 @@ class UserPreferencesManager(private val context: Context) {
         context.dataStore.edit { it[KEY_SUBSCRIPTION_SORT_OPTION] = option.name }
     }
 
-    suspend fun setNextcloudConfig(serverUrl: String, username: String, appPassword: String) {
+    suspend fun setNextcloudConfig(serverUrl: String, username: String, appPassword: String, serverKind: String = "nextcloud") {
         val encryptedPassword = com.ferlagod.mispodcast.util.KeyStoreCryptoHelper.encrypt(appPassword.trim())
         context.dataStore.edit {
             it[KEY_NEXTCLOUD_SERVER_URL] = serverUrl.trim().trimEnd('/')
             it[KEY_NEXTCLOUD_USERNAME] = username.trim()
             it[KEY_NEXTCLOUD_APP_PASSWORD] = encryptedPassword
+            it[KEY_NEXTCLOUD_SERVER_KIND] = serverKind
         }
     }
 }

@@ -43,6 +43,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import com.ferlagod.mispodcast.sync.ConnectionDiagnostics
+import com.ferlagod.mispodcast.sync.NextcloudLoginFlow
+import com.ferlagod.mispodcast.sync.ServerKind
+import com.ferlagod.mispodcast.sync.ServerUrl
+import com.ferlagod.mispodcast.sync.TrustedCertificates
 
 /**
  * ViewModel para la pantalla de configuración y ajustes de la aplicación.
@@ -82,31 +91,157 @@ class SettingsViewModel @JvmOverloads constructor(
     private val _nextcloudSyncMessage = MutableStateFlow<UiText?>(null)
     val nextcloudSyncMessage: StateFlow<UiText?> = _nextcloudSyncMessage.asStateFlow()
 
-    fun setNextcloudConfig(serverUrl: String, username: String, appPassword: String) {
+    /** Olvida la cuenta de sincronización guardada en este dispositivo. */
+    fun disconnectNextcloud() {
+        cancelNextcloudLogin()
+        dismissDiagnostics()
         viewModelScope.launch {
-            preferencesManager.setNextcloudConfig(serverUrl, username, appPassword)
+            preferencesManager.setNextcloudConfig("", "", "")
             _connectionTestResult.value = null
             _isConnectionSuccess.value = null
+            _nextcloudSyncMessage.value = null
         }
     }
 
-    fun testNextcloudConnection(serverUrl: String, username: String, appPassword: String) {
+    /**
+     * Comprueba las credenciales y, si valen, guarda la cuenta (con la dirección ya limpia) y
+     * sincroniza por primera vez.
+     */
+    fun connectNextcloud(kind: ServerKind, serverUrl: String, username: String, appPassword: String) {
         viewModelScope.launch {
             _isTestingConnection.value = true
             _connectionTestResult.value = UiText.Res(R.string.msg_nextcloud_testing)
             _isConnectionSuccess.value = null
 
-            val result = nextcloudSyncManager.testConnection(serverUrl, username, appPassword)
+            val url = ServerUrl.normalize(kind, serverUrl)
+            val result = nextcloudSyncManager.testConnection(url, username, appPassword, kind)
             result.onSuccess {
                 _connectionTestResult.value = UiText.Res(R.string.msg_nextcloud_connected, username.trim())
                 _isConnectionSuccess.value = true
-                preferencesManager.setNextcloudConfig(serverUrl, username, appPassword)
+                preferencesManager.setNextcloudConfig(url, username, appPassword, kind.key)
+                cancelNextcloudLogin()
+                dismissDiagnostics()
+                nextcloudSyncManager.triggerSyncIfConfigured(debounceMs = 500L)
             }.onFailure { err ->
                 _connectionTestResult.value = err.asUiText(R.string.msg_nextcloud_connect_error)
                 _isConnectionSuccess.value = false
             }
             _isTestingConnection.value = false
         }
+    }
+
+    // --- Inicio de sesión de Nextcloud en el navegador (Login Flow v2) ---
+
+    private val _loginFlow = MutableStateFlow<LoginFlowState>(LoginFlowState.Idle)
+    val loginFlow: StateFlow<LoginFlowState> = _loginFlow.asStateFlow()
+    private var loginFlowJob: Job? = null
+
+    /**
+     * Pide al servidor una sesión de inicio, abre el navegador con [openBrowser] y espera a que
+     * el usuario autorice la app. El resultado (usuario y contraseña de aplicación) llega en [loginFlow].
+     */
+    fun startNextcloudLogin(serverUrl: String, openBrowser: (String) -> Unit) {
+        loginFlowJob?.cancel()
+        val typed = ServerUrl.normalizeNextcloud(serverUrl)
+        if (ServerUrl.host(typed).isNullOrBlank()) {
+            _loginFlow.value = LoginFlowState.Error(UiText.Res(R.string.nc_error_missing_fields))
+            return
+        }
+        if (!ServerUrl.isAllowed(typed)) {
+            _loginFlow.value = LoginFlowState.Error(UiText.Res(R.string.nc_error_https))
+            return
+        }
+        loginFlowJob = viewModelScope.launch {
+            _loginFlow.value = LoginFlowState.Starting
+            try {
+                val flow = NextcloudLoginFlow(nextcloudSyncManager.syncHttpClient())
+                val session = flow.start(typed)
+                _loginFlow.value = LoginFlowState.Waiting(session.loginUrl)
+                openBrowser(session.loginUrl)
+                val result = flow.poll(session)
+                // Se usa la dirección que devuelve el servidor (puede diferir de la escrita).
+                _loginFlow.value = LoginFlowState.Done(ServerUrl.normalizeNextcloud(result.server), result.loginName, result.appPassword)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: NextcloudLoginFlow.NotSupportedException) {
+                _loginFlow.value = LoginFlowState.Error(UiText.Res(R.string.login_flow_not_supported))
+            } catch (_: java.util.concurrent.TimeoutException) {
+                _loginFlow.value = LoginFlowState.Error(UiText.Res(R.string.login_flow_expired))
+            } catch (e: NextcloudLoginFlow.HttpException) {
+                _loginFlow.value = LoginFlowState.Error(UiText.Res(R.string.nc_error_http, e.code))
+            } catch (e: Exception) {
+                _loginFlow.value = LoginFlowState.Error(e.asUiText(R.string.error_network))
+            }
+        }
+    }
+
+    fun cancelNextcloudLogin() {
+        loginFlowJob?.cancel()
+        loginFlowJob = null
+        _loginFlow.value = LoginFlowState.Idle
+    }
+
+    // --- Prueba de conexión detallada y certificados propios ---
+
+    private val _diagnostics = MutableStateFlow<DiagnosticsState>(DiagnosticsState.Idle)
+    val diagnostics: StateFlow<DiagnosticsState> = _diagnostics.asStateFlow()
+    private var diagnosticsJob: Job? = null
+
+    fun runDiagnostics(kind: ServerKind, serverUrl: String, username: String, appPassword: String) {
+        diagnosticsJob?.cancel()
+        _connectionTestResult.value = null
+        _isConnectionSuccess.value = null
+        diagnosticsJob = viewModelScope.launch {
+            _diagnostics.value = DiagnosticsState.Running
+            val folder = try {
+                com.ferlagod.mispodcast.sync.NextcloudSyncManager.syncFolderUrl(kind, serverUrl, username)
+            } catch (_: IllegalArgumentException) {
+                ServerUrl.normalize(kind, serverUrl) // dirección no válida: lo explica el primer paso
+            }
+            val report = ConnectionDiagnostics(nextcloudSyncManager.syncHttpClient()).run(folder, username, appPassword)
+            _diagnostics.value = DiagnosticsState.Done(report)
+        }
+    }
+
+    fun dismissDiagnostics() {
+        diagnosticsJob?.cancel()
+        _diagnostics.value = DiagnosticsState.Idle
+    }
+
+    private val trustedCertificates = TrustedCertificates(application)
+
+    private val _trustedCerts = MutableStateFlow(trustedCertificates.infos())
+    val trustedCerts: StateFlow<List<TrustedCertificates.Info>> = _trustedCerts.asStateFlow()
+
+    private val _certMessage = MutableStateFlow<UiText?>(null)
+    val certMessage: StateFlow<UiText?> = _certMessage.asStateFlow()
+
+    fun trustCertificate(cert: java.security.cert.X509Certificate) {
+        trustedCertificates.add(cert)
+        _trustedCerts.value = trustedCertificates.infos()
+    }
+
+    /** Importa un certificado (PEM o DER) elegido por el usuario: el de su CA o el del servidor. */
+    fun importCertificate(uri: Uri) {
+        viewModelScope.launch {
+            _certMessage.value = try {
+                val bytes = withContext(Dispatchers.IO) {
+                    getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                } ?: throw java.io.IOException("empty")
+                TrustedCertificates.parse(bytes).forEach { trustedCertificates.add(it) }
+                _trustedCerts.value = trustedCertificates.infos()
+                UiText.Res(R.string.cert_imported)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                UiText.Res(R.string.cert_import_failed)
+            }
+        }
+    }
+
+    fun removeCertificate(sha256: String) {
+        trustedCertificates.remove(sha256)
+        _trustedCerts.value = trustedCertificates.infos()
     }
 
     fun syncNextcloudNow() {
@@ -424,4 +559,20 @@ class SettingsViewModel @JvmOverloads constructor(
         /** Tiempo para leer «Copia restaurada» antes de que la app se reinicie. */
         const val RESTART_DELAY_MS = 1_800L
     }
+}
+
+/** Estado del inicio de sesión de Nextcloud en el navegador. */
+sealed interface LoginFlowState {
+    data object Idle : LoginFlowState
+    data object Starting : LoginFlowState
+    data class Waiting(val loginUrl: String) : LoginFlowState
+    data class Done(val serverUrl: String, val username: String, val appPassword: String) : LoginFlowState
+    data class Error(val message: UiText) : LoginFlowState
+}
+
+/** Estado de la prueba de conexión detallada. */
+sealed interface DiagnosticsState {
+    data object Idle : DiagnosticsState
+    data object Running : DiagnosticsState
+    data class Done(val report: ConnectionDiagnostics.Report) : DiagnosticsState
 }

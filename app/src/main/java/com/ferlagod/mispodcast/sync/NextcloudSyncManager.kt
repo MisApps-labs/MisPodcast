@@ -72,12 +72,14 @@ class NextcloudSyncManager(
     private val database: PodcastDatabase,
     private val repository: PodcastRepository,
     private val preferencesManager: UserPreferencesManager,
-    private val httpClient: OkHttpClient = OkHttpClient.Builder()
+    private val baseHttpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(25, TimeUnit.SECONDS)
         .readTimeout(35, TimeUnit.SECONDS)
         .writeTimeout(35, TimeUnit.SECONDS)
         .followRedirects(true)
         .build(),
+    /** Certificados propios del usuario (servidores autofirmados); null en las pruebas. */
+    private val trustedCertificates: TrustedCertificates? = null,
     private val json: Json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
@@ -93,6 +95,27 @@ class NextcloudSyncManager(
 
     @Volatile
     private var isConfiguredCached: Boolean = false
+
+    @Volatile
+    private var cachedClient: Pair<Int, OkHttpClient>? = null
+
+    /**
+     * Cliente para hablar con el servidor de sincronización: el base más los certificados que el
+     * usuario haya aceptado. Se rehace cuando esa lista cambia.
+     */
+    private val httpClient: OkHttpClient
+        get() {
+            val certs = trustedCertificates ?: return baseHttpClient
+            val version = certs.version
+            cachedClient?.let { (v, client) -> if (v == version) return client }
+            return synchronized(this) {
+                cachedClient?.takeIf { it.first == version }?.second
+                    ?: certs.applyTo(baseHttpClient).also { cachedClient = version to it }
+            }
+        }
+
+    /** Cliente HTTP de la sincronización, para el inicio de sesión y la prueba de conexión. */
+    fun syncHttpClient(): OkHttpClient = httpClient
 
     init {
         syncScope.launch {
@@ -167,7 +190,8 @@ class NextcloudSyncManager(
                     database = db,
                     repository = repo,
                     preferencesManager = prefs,
-                    httpClient = client
+                    baseHttpClient = client,
+                    trustedCertificates = TrustedCertificates(context)
                 )
                 INSTANCE = instance
                 instance
@@ -190,15 +214,18 @@ class NextcloudSyncManager(
                 .build()
                 .toString()
 
-        fun isSecureServerUrl(rawUrl: String): Boolean {
-            val trimmed = rawUrl.trim().lowercase()
-            if (trimmed.startsWith("http://")) {
-                val authority = trimmed.removePrefix("http://").substringBefore('/')
-                val host = if (authority.startsWith("[")) authority.substringBefore(']') + "]" else authority.substringBefore(':')
-                return host == "localhost" || host == "127.0.0.1" || host == "[::1]"
+        /** HTTPS siempre; HTTP sin cifrar solo dentro de la red local (ver [ServerUrl.isLocalHost]). */
+        fun isSecureServerUrl(rawUrl: String): Boolean = ServerUrl.isAllowed(rawUrl)
+
+        /**
+         * Carpeta donde se guarda `sync_state.json`: en Nextcloud, la carpeta MisPodcast dentro de
+         * los archivos del usuario; en un WebDAV genérico, la dirección que escribió el usuario.
+         */
+        fun syncFolderUrl(kind: ServerKind, serverUrl: String, username: String): String =
+            when (kind) {
+                ServerKind.NEXTCLOUD -> "${webDavBaseUrl(ServerUrl.normalizeNextcloud(serverUrl), username)}/$APP_FOLDER"
+                ServerKind.WEBDAV -> ServerUrl.normalizeWebDav(serverUrl)
             }
-            return true
-        }
     }
 
     private fun normalizeUrl(rawUrl: String): String {
@@ -209,15 +236,8 @@ class NextcloudSyncManager(
         return url.trimEnd('/')
     }
 
-    private fun buildWebDavBaseUrl(serverUrl: String, username: String): String =
-        webDavBaseUrl(normalizeUrl(serverUrl), username)
-
-    private fun buildAppFolderUrl(serverUrl: String, username: String): String {
-        return "${buildWebDavBaseUrl(serverUrl, username)}/$APP_FOLDER"
-    }
-
-    private fun buildSyncFileUrl(serverUrl: String, username: String): String {
-        return "${buildAppFolderUrl(serverUrl, username)}/$SYNC_FILE_NAME"
+    private fun buildSyncFileUrl(kind: ServerKind, serverUrl: String, username: String): String {
+        return "${syncFolderUrl(kind, serverUrl, username)}/$SYNC_FILE_NAME"
     }
 
     /**
@@ -226,9 +246,11 @@ class NextcloudSyncManager(
     suspend fun testConnection(
         serverUrlParam: String? = null,
         usernameParam: String? = null,
-        appPasswordParam: String? = null
+        appPasswordParam: String? = null,
+        kindParam: ServerKind? = null
     ): Result<String> = withContext(Dispatchers.IO) {
         val settings = preferencesManager.userSettingsFlow.firstOrNull()
+        val kind = kindParam ?: ServerKind.fromKey(settings?.nextcloudServerKind)
         val serverUrl = serverUrlParam ?: settings?.nextcloudServerUrl.orEmpty()
         val username = usernameParam ?: settings?.nextcloudUsername.orEmpty()
         val appPassword = appPasswordParam ?: settings?.nextcloudAppPassword.orEmpty()
@@ -242,7 +264,11 @@ class NextcloudSyncManager(
         }
 
         try {
-            val baseDavUrl = buildWebDavBaseUrl(serverUrl, username)
+            // Nextcloud: la raíz de los archivos del usuario; WebDAV: la carpeta elegida (si ya existe).
+            val baseDavUrl = when (kind) {
+                ServerKind.NEXTCLOUD -> webDavBaseUrl(ServerUrl.normalizeNextcloud(serverUrl), username)
+                ServerKind.WEBDAV -> ServerUrl.normalizeWebDav(serverUrl)
+            }
             val credentials = Credentials.basic(username.trim(), appPassword.trim())
 
             // 1. Probar acceso al WebDAV del usuario mediante PROPFIND con Depth 0
@@ -259,12 +285,22 @@ class NextcloudSyncManager(
                 when (code) {
                     in 200..299 -> {
                         // Acceso verificado. Asegurar que existe la subcarpeta MisPodcast/
-                        ensureAppFolderExists(serverUrl, username, credentials)
+                        ensureAppFolderExists(kind, serverUrl, username, credentials)
                         Result.success(MSG_CONNECTED)
+                    }
+                    // Carpeta WebDAV aún sin crear: la crea la propia sincronización si las credenciales valen.
+                    404 -> if (kind == ServerKind.WEBDAV) {
+                        ensureAppFolderExists(kind, serverUrl, username, credentials)
+                        val created = httpClient.newCall(
+                            Request.Builder().url(baseDavUrl).method("PROPFIND", ByteArray(0).toRequestBody(null))
+                                .header("Depth", "0").header("Authorization", credentials).build()
+                        ).execute().use { it.isSuccessful }
+                        if (created) Result.success(MSG_CONNECTED) else Result.failure(LocalizedException(R.string.nc_error_not_found))
+                    } else {
+                        Result.failure(LocalizedException(R.string.nc_error_not_found))
                     }
                     401 -> Result.failure(LocalizedException(R.string.nc_error_auth))
                     403 -> Result.failure(LocalizedException(R.string.nc_error_forbidden))
-                    404 -> Result.failure(LocalizedException(R.string.nc_error_not_found))
                     else -> Result.failure(LocalizedException(R.string.nc_error_http, code))
                 }
             }
@@ -275,9 +311,9 @@ class NextcloudSyncManager(
         }
     }
 
-    private fun ensureAppFolderExists(serverUrl: String, username: String, credentials: String) {
+    private fun ensureAppFolderExists(kind: ServerKind, serverUrl: String, username: String, credentials: String) {
         try {
-            val folderUrl = buildAppFolderUrl(serverUrl, username)
+            val folderUrl = syncFolderUrl(kind, serverUrl, username)
             val emptyBody = ByteArray(0).toRequestBody(null)
             val checkFolderReq = Request.Builder()
                 .url(folderUrl)
@@ -315,6 +351,7 @@ class NextcloudSyncManager(
         val serverUrl = settings?.nextcloudServerUrl.orEmpty()
         val username = settings?.nextcloudUsername.orEmpty()
         val appPassword = settings?.nextcloudAppPassword.orEmpty()
+        val kind = ServerKind.fromKey(settings?.nextcloudServerKind)
 
         if (serverUrl.isBlank() || username.isBlank() || appPassword.isBlank()) {
             Log.d(TAG, "Nextcloud no configurado. Sincronización omitida limpiamente.")
@@ -337,7 +374,7 @@ class NextcloudSyncManager(
             var lastResult: Result<String>
             do {
                 needsSubsequentSync.set(false)
-                lastResult = executeSyncInternal(serverUrl, username, appPassword)
+                lastResult = executeSyncInternal(kind, serverUrl, username, appPassword)
             } while (needsSubsequentSync.compareAndSet(true, false))
             val failure = lastResult.exceptionOrNull()
             if (failure == null) {
@@ -353,20 +390,21 @@ class NextcloudSyncManager(
     }
 
     private suspend fun executeSyncInternal(
+        kind: ServerKind,
         serverUrl: String,
         username: String,
         appPassword: String
     ): Result<String> {
         return try {
             val credentials = Credentials.basic(username.trim(), appPassword.trim())
-            ensureAppFolderExists(serverUrl, username, credentials)
+            ensureAppFolderExists(kind, serverUrl, username, credentials)
 
             val account = "${normalizeUrl(serverUrl)}|${username.trim()}"
             val deviceId = getOrCreateDeviceId()
             // Referencia común para la fusión a tres bandas; se descarta si cambió la cuenta de Nextcloud
             var base = loadBaseSnapshot(account)
 
-            val syncFileUrl = buildSyncFileUrl(serverUrl, username)
+            val syncFileUrl = buildSyncFileUrl(kind, serverUrl, username)
             val jsonMediaType = "application/json; charset=utf-8".toMediaTypeOrNull()
 
             var attempts = 0
@@ -1309,9 +1347,10 @@ class NextcloudSyncManager(
         val serverUrl = settings.nextcloudServerUrl
         // Nunca enviar credenciales por HTTP sin cifrar a un servidor remoto
         if (serverUrl.isBlank() || !isSecureServerUrl(serverUrl)) return@withContext false
+        if (ServerKind.fromKey(settings.nextcloudServerKind) != ServerKind.NEXTCLOUD) return@withContext false
 
         try {
-            val cleanServer = normalizeUrl(serverUrl)
+            val cleanServer = ServerUrl.normalizeNextcloud(serverUrl)
             val gpodderUrl = "$cleanServer/index.php/apps/gpoddersync/api/2/devices/${settings.nextcloudUsername}/"
             val credentials = Credentials.basic(settings.nextcloudUsername, settings.nextcloudAppPassword)
             val request = Request.Builder()
