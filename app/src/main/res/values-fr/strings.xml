@@ -857,6 +857,7 @@
     <string name="login_flow_use_browser">Se connecter plutôt avec le navigateur</string>
     <string name="login_flow_not_supported">Ce serveur ne permet pas la connexion via le navigateur. Utilise un mot de passe d’application.</string>
     <string name="login_flow_expired">La connexion a expiré. Réessaie.</string>
+    <string name="login_flow_insecure">Le serveur a donné une adresse non chiffrée (http://) pour la connexion. Vérifie sa configuration HTTPS (overwriteprotocol).</string>
     <string name="nc_trusted_certs">Certificats de confiance</string>
     <string name="nc_trusted_certs_count">Certificats de confiance (%1$d)</string>
     <string name="nc_trusted_certs_desc">Pour les serveurs avec un certificat auto-signé ou ta propre autorité de certification. Ils ne servent qu’à la synchronisation.</string>

@@ -165,6 +165,8 @@ class SettingsViewModel @JvmOverloads constructor(
                 throw e
             } catch (_: NextcloudLoginFlow.NotSupportedException) {
                 _loginFlow.value = LoginFlowState.Error(UiText.Res(R.string.login_flow_not_supported))
+            } catch (_: NextcloudLoginFlow.InsecureException) {
+                _loginFlow.value = LoginFlowState.Error(UiText.Res(R.string.login_flow_insecure))
             } catch (_: java.util.concurrent.TimeoutException) {
                 _loginFlow.value = LoginFlowState.Error(UiText.Res(R.string.login_flow_expired))
             } catch (e: NextcloudLoginFlow.HttpException) {

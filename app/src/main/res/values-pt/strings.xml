@@ -857,6 +857,7 @@
     <string name="login_flow_use_browser">Iniciar sessão no navegador</string>
     <string name="login_flow_not_supported">Este servidor não permite iniciar sessão no navegador. Usa uma palavra-passe de aplicação.</string>
     <string name="login_flow_expired">O início de sessão expirou. Tenta novamente.</string>
+    <string name="login_flow_insecure">O servidor indicou um endereço não cifrado (http://) para iniciar sessão. Verifica a configuração HTTPS do servidor (overwriteprotocol).</string>
     <string name="nc_trusted_certs">Certificados de confiança</string>
     <string name="nc_trusted_certs_count">Certificados de confiança (%1$d)</string>
     <string name="nc_trusted_certs_desc">Para servidores com certificado autoassinado ou com a tua própria autoridade de certificação. Só se usam para sincronizar.</string>

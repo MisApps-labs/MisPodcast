@@ -845,6 +845,7 @@
     <string name="login_flow_use_browser">Stattdessen im Browser anmelden</string>
     <string name="login_flow_not_supported">Dieser Server unterstützt die Anmeldung im Browser nicht. Verwende ein App-Passwort.</string>
     <string name="login_flow_expired">Die Anmeldung ist abgelaufen. Versuche es erneut.</string>
+    <string name="login_flow_insecure">Der Server hat für die Anmeldung eine unverschlüsselte Adresse (http://) angegeben. Prüfe seine HTTPS-Konfiguration (overwriteprotocol).</string>
     <string name="nc_trusted_certs">Vertrauenswürdige Zertifikate</string>
     <string name="nc_trusted_certs_count">Vertrauenswürdige Zertifikate (%1$d)</string>
     <string name="nc_trusted_certs_desc">Für Server mit selbstsigniertem Zertifikat oder eigener Zertifizierungsstelle. Sie gelten nur für die Synchronisierung.</string>

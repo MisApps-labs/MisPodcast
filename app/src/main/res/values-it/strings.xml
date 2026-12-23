@@ -857,6 +857,7 @@
     <string name="login_flow_use_browser">Accedi invece con il browser</string>
     <string name="login_flow_not_supported">Questo server non supporta l’accesso con il browser. Usa una password per le app.</string>
     <string name="login_flow_expired">L’accesso è scaduto. Riprova.</string>
+    <string name="login_flow_insecure">Il server ha fornito un indirizzo non cifrato (http://) per l’accesso. Controlla la sua configurazione HTTPS (overwriteprotocol).</string>
     <string name="nc_trusted_certs">Certificati attendibili</string>
     <string name="nc_trusted_certs_count">Certificati attendibili (%1$d)</string>
     <string name="nc_trusted_certs_desc">Per server con certificato autofirmato o con una tua autorità di certificazione. Valgono solo per la sincronizzazione.</string>

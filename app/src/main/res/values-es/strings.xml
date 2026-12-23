@@ -859,6 +859,7 @@
     <string name="login_flow_use_browser">Iniciar sesión en el navegador</string>
     <string name="login_flow_not_supported">Este servidor no permite iniciar sesión en el navegador. Usa una contraseña de aplicación.</string>
     <string name="login_flow_expired">El inicio de sesión ha caducado. Inténtalo de nuevo.</string>
+    <string name="login_flow_insecure">El servidor ha dado una dirección sin cifrar (http://) para iniciar sesión. Revisa su configuración HTTPS (overwriteprotocol).</string>
     <string name="nc_trusted_certs">Certificados de confianza</string>
     <string name="nc_trusted_certs_count">Certificados de confianza (%1$d)</string>
     <string name="nc_trusted_certs_desc">Para servidores con certificado autofirmado o tu propia autoridad de certificación. Solo se usan para sincronizar.</string>
