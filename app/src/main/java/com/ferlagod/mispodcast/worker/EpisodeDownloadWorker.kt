@@ -19,6 +19,7 @@
 package com.ferlagod.mispodcast.worker
 
 import com.ferlagod.mispodcast.util.rethrowIfCancellation
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -287,7 +288,12 @@ class EpisodeDownloadWorker(
     /**
      * Si el usuario canceló la descarga, el temporal ya no sirve: se borra. Si la paró el sistema
      * (sin red, batería…), se conserva para reanudar con `Range` en el siguiente intento.
+     *
+     * Lint pide Android 12 para [stopReason], pero es un dato del propio WorkManager: al cancelar
+     * desde la app vale `STOP_REASON_CANCELLED_BY_APP` en todas las versiones. Comprobar aquí la
+     * versión dejaría sin borrar los temporales en Android 8-11.
      */
+    @SuppressLint("NewApi")
     private fun discardTempIfCancelledByUser(tempFile: File) {
         if (stopReason == WorkInfo.STOP_REASON_CANCELLED_BY_APP && tempFile.exists()) {
             tempFile.delete()
