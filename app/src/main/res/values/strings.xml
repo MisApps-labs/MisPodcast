@@ -729,7 +729,6 @@
     <string name="delete_download_playing">Can\'t delete the episode loaded in the player.</string>
     <string name="playback_error_server_unreachable">Couldn\'t reach this episode\'s server. If you use a private DNS or an ad blocker, it may be blocking it.</string>
     <string name="sort_short">Sort</string>
-    <string name="clear_queue_short">Clear</string>
     <string name="clear_queue_confirm_title">Clear the queue?</string>
     <plurals name="queue_episode_count">
         <item quantity="one">%d episode</item>

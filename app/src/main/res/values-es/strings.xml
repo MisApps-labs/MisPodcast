@@ -732,7 +732,6 @@
     <string name="delete_download_playing">No se puede eliminar el episodio que está en el reproductor.</string>
     <string name="playback_error_server_unreachable">No se pudo conectar con el servidor de este episodio. Si usas un DNS privado o un bloqueador de anuncios, puede que lo esté bloqueando.</string>
     <string name="sort_short">Ordenar</string>
-    <string name="clear_queue_short">Vaciar</string>
     <string name="clear_queue_confirm_title">¿Vaciar la cola?</string>
     <plurals name="queue_episode_count">
         <item quantity="one">%d episodio</item>

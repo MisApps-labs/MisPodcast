@@ -730,7 +730,6 @@
     <string name="delete_download_playing">Impossibile eliminare l\'episodio caricato nel lettore.</string>
     <string name="playback_error_server_unreachable">Impossibile raggiungere il server di questo episodio. Se usi un DNS privato o un blocco pubblicità, potrebbe bloccarlo.</string>
     <string name="sort_short">Ordina</string>
-    <string name="clear_queue_short">Svuota</string>
     <string name="clear_queue_confirm_title">Svuotare la coda?</string>
     <plurals name="queue_episode_count">
         <item quantity="one">%d episodio</item>

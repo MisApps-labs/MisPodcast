@@ -295,11 +295,30 @@ fun QueueScreen(
                     fontWeight = FontWeight.Bold
                 )
 
-                Text(
-                    text = stringResource(R.string.queue_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.queue_title),
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // Lejos de «Ordenar»: juntos era fácil vaciar la cola por error
+                    if (queueItems.isNotEmpty()) {
+                        IconButton(
+                            // Sin confirmación: el aviso que aparece permite deshacerlo
+                            onClick = { podcastViewModel.clearQueue() }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteSweep,
+                                contentDescription = stringResource(R.string.clear_queue),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
 
                 // Resumen en texto: antes eran «chips» que parecían botones pero no hacían nada
                 if (queueItems.isNotEmpty()) {
@@ -378,15 +397,6 @@ fun QueueScreen(
                                 }
                             }
                         }
-
-                        AssistChip(
-                            // Sin confirmación: el aviso que aparece permite deshacerlo
-                            onClick = { podcastViewModel.clearQueue() },
-                            label = { Text(stringResource(R.string.clear_queue_short)) },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
-                            }
-                        )
                     }
                 }
             }
