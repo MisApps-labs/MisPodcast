@@ -78,6 +78,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -211,6 +212,12 @@ fun HomeScreen(
     val isPlaying by playerViewModel.isPlaying.collectAsState()
     val currentPosMs by playerViewModel.currentPositionMs.collectAsState()
     val durationMs by playerViewModel.durationMs.collectAsState()
+    val currentPodcastTitle by playerViewModel.podcastTitle.collectAsState()
+    val currentPodcastArtwork by playerViewModel.podcastArtworkUrl.collectAsState()
+    // El episodio sigue cargado al acabar la cola: parado en los últimos segundos cuenta como terminado
+    val isCurrentFinished by remember {
+        derivedStateOf { !isPlaying && durationMs > 0L && currentPosMs >= durationMs - 5000L }
+    }
     val recommendations by podcastViewModel.recommendations.collectAsState()
     val recommendationTitle by podcastViewModel.recommendationTitle.collectAsState()
     val recommendationSubtitle by podcastViewModel.recommendationSubtitle.collectAsState()
@@ -374,18 +381,21 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Tarjeta principal: lo que viene después. El episodio cargado ya está en el mini
-            // reproductor, así que aquí se propone el siguiente de la cola o el último a medias
+            // 3. Tarjeta principal: el episodio actual (sonando o en pausa). Si no hay ninguno, o ya ha
+            // terminado, se propone el siguiente de la cola o el último a medias
             val loadedEpisodeId = currentPlayingEpisode?.id
+            val currentHeroEpisode = currentPlayingEpisode?.takeIf { !isCurrentFinished }
             val nextQueueItem = queue.firstOrNull { it.episode.id != loadedEpisodeId }
             val resumeItem = history.firstOrNull {
                 !it.completed && !it.episode.isPlayed && it.episode.currentPositionMs > 0L && it.episode.id != loadedEpisodeId
             }
-            val activeEpisode = nextQueueItem?.episode ?: resumeItem?.episode
-            val activePodcastTitle = nextQueueItem?.podcastTitle ?: resumeItem?.podcastTitle ?: "Podcast"
+            val activeEpisode = currentHeroEpisode ?: nextQueueItem?.episode ?: resumeItem?.episode
+            val activePodcastTitle = if (currentHeroEpisode != null) currentPodcastTitle
+                else nextQueueItem?.podcastTitle ?: resumeItem?.podcastTitle ?: "Podcast"
             val activeArtwork = (activeEpisode?.imageUrl?.takeIf { it.isNotBlank() })
-                ?: nextQueueItem?.podcastArtworkUrl ?: resumeItem?.podcastArtworkUrl.orEmpty()
-            val heroLabelRes = if ((activeEpisode?.currentPositionMs ?: 0L) > 0L) R.string.continue_listening else R.string.up_next_in_queue
+                ?: if (currentHeroEpisode != null) currentPodcastArtwork
+                else nextQueueItem?.podcastArtworkUrl ?: resumeItem?.podcastArtworkUrl.orEmpty()
+            val heroLabelRes = if (currentHeroEpisode != null || (activeEpisode?.currentPositionMs ?: 0L) > 0L) R.string.continue_listening else R.string.up_next_in_queue
 
             if (activeEpisode != null) {
                 item {
