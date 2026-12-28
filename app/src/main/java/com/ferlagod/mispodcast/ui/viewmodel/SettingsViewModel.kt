@@ -195,8 +195,15 @@ class SettingsViewModel @JvmOverloads constructor(
         _isConnectionSuccess.value = null
         diagnosticsJob = viewModelScope.launch {
             _diagnostics.value = DiagnosticsState.Running
+            val userId = try {
+                nextcloudSyncManager.resolveUserId(kind, serverUrl, username, appPassword)
+            } catch (_: java.io.IOException) {
+                username // sin conexión: lo explica el diagnóstico
+            } catch (_: IllegalArgumentException) {
+                username // dirección no válida: ídem
+            }
             val folder = try {
-                com.ferlagod.mispodcast.sync.NextcloudSyncManager.syncFolderUrl(kind, serverUrl, username)
+                com.ferlagod.mispodcast.sync.NextcloudSyncManager.syncFolderUrl(kind, serverUrl, userId)
             } catch (_: IllegalArgumentException) {
                 ServerUrl.normalize(kind, serverUrl) // dirección no válida: lo explica el primer paso
             }
